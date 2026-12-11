@@ -1,0 +1,49 @@
+# Edição NuvyTech: gera os EXEs a partir do código público e publica a Release.
+# Dispara ao enviar uma tag v* (ex.: v0.8.6-nuvy.1). O atualizador do app lê a Release "latest"
+# deste repositório e confere o SHA-256 que o GitHub calcula para cada arquivo.
+
+name: Release NuvyTech
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Versão da tag bate com o package.json
+        shell: bash
+        run: |
+          v=$(node -p "require('./package.json').version")
+          [ "v$v" = "${GITHUB_REF_NAME}" ] || { echo "tag ${GITHUB_REF_NAME} != v$v"; exit 1; }
+      - run: npm run check:i18n
+      - run: npm run test:updater
+      - run: npm run build
+      - run: npx electron-builder --win --publish never
+      - name: Publicar Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(node -p "require('./package.json').version")
+          mkdir -p out
+          cp "release/Guia do Exilado NuvyTech-$v-instalador.exe" "out/Guia-do-Exilado-NuvyTech-$v-instalador.exe"
+          cp "release/Guia do Exilado NuvyTech-$v-portatil.exe" "out/Guia-do-Exilado-NuvyTech-$v-portatil.exe"
+          notes="Edição NuvyTech do [Guia do Exilado](https://github.com/zahduk/guia-do-exilado) (MIT, por zahduk). Gerado pela CI a partir do commit ${GITHUB_SHA}."
+          # Rascunho até os dois arquivos subirem: o atualizador nunca vê uma Release sem arquivo.
+          gh release create "$GITHUB_REF_NAME" --draft --title "Guia do Exilado NuvyTech $GITHUB_REF_NAME" --notes "$notes" out/*.exe
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest

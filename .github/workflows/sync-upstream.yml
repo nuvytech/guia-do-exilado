@@ -1,0 +1,36 @@
+# Traz as correções do Guia do Exilado original (zahduk/guia-do-exilado) toda semana.
+# Abre um PR de main <- upstream/main; com conflito, o PR não é aberto e o job falha para avisar.
+
+name: Sincronizar com o original
+
+on:
+  schedule:
+    - cron: '0 9 * * 1,4'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Mesclar upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/zahduk/guia-do-exilado.git
+          git fetch upstream main --tags --force
+          if git merge-base --is-ancestor upstream/main HEAD; then echo "Já está em dia."; exit 0; fi
+          git checkout -B sync/upstream
+          git merge --no-edit upstream/main
+          git push -f origin sync/upstream
+          gh pr view sync/upstream >/dev/null 2>&1 || gh pr create --base main --head sync/upstream \
+            --title "Sincronizar com o Guia do Exilado original" \
+            --body "Correções novas de zahduk/guia-do-exilado. Depois de mesclar, suba a versão (ex.: vX.Y.Z-nuvy.1) e crie a tag para gerar a Release."
