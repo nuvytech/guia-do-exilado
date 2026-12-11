@@ -2,6 +2,8 @@
 
 <p align="center">Ferramenta gratuita para quem joga <b>Path of Exile 2</b>, em português e inglês.</p>
 
+> **Edição NuvyTech** — versão pessoal, sem fins lucrativos, do [Guia do Exilado](https://github.com/zahduk/guia-do-exilado) criado por **zahduk** (licença MIT). Traz as correções do original toda semana e acrescenta a calculadora de lucro de farm. Baixe a edição em [Releases](https://github.com/nuvytech/guia-do-exilado/releases/latest); ela instala ao lado do original, com dados separados. Gostou? Apoie o autor original pelo [LivePix](https://livepix.gg/zahduk).
+
 <p align="center"><b><a href="https://github.com/zahduk/guia-do-exilado/releases/latest">Baixar a última versão</a></b> · <a href="https://github.com/zahduk/guia-do-exilado/wiki">Como usar (Wiki)</a> · <a href="https://discord.gg/aby2dDHtgt">Discord</a> · <a href="#apoie-o-projeto">Apoie o projeto</a></p>
 
 <p align="center"><img src=".github/imagens/campanha.jpg" alt="Aba Campanha do Guia do Exilado" width="900"></p>
