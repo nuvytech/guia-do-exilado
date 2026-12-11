@@ -121,9 +121,9 @@
   "author": "Guia do Exilado",
   "main": "main/src/main.cjs",
   "build": {
-    "appId": "br.guiadoexilado.app",
-    "productName": "Guia do Exilado",
-    "copyright": "MIT — Guia do Exilado.",
+    "appId": "br.com.nuvytech.guiadoexilado",
+    "productName": "Guia do Exilado NuvyTech",
+    "copyright": "MIT — Guia do Exilado (zahduk) e NuvyTech.",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -166,7 +166,7 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "perMachine": false,
-      "shortcutName": "Guia do Exilado",
+      "shortcutName": "Guia do Exilado NuvyTech",
       "artifactName": "${productName}-${version}-instalador.${ext}"
     },
     "portable": {

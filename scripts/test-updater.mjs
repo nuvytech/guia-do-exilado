@@ -84,7 +84,7 @@ for (const tag of ['', null, undefined, 'latest', 'nightly', 'abc.def.ghi', 'v',
   same(st.notes.length, 4000, 'status: notas cortadas em 4000');
   same(events[0].state, 'checking', 'status: avisa que está conferindo');
   ok(typeof st.checkedAt === 'number', 'status: hora da conferência');
-  same(fetched.at(-1), 'https://api.github.com/repos/zahduk/guia-do-exilado/releases/latest', 'status: consulta só o repositório do app');
+  same(fetched.at(-1), 'https://api.github.com/repos/nuvytech/guia-do-exilado/releases/latest', 'status: consulta só o repositório do app');
 }
 {
   const { st } = await check('0.8.3', '0.8.4', { body: null });
