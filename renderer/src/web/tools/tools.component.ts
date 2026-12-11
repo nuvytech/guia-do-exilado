@@ -4,7 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { CraftDataService } from '../craft/craft-data.service';
 import { ToolsService } from './tools.service';
 import { SideNavComponent, SideNavItem } from '../ui/side-nav.component';
-import { ComingSoonComponent } from './coming-soon.component';
+import { ProfitComponent } from './profit.component';
 import { MacrosComponent } from '../macros/macros.component';
 import { AlarmsComponent } from '../alarms/alarms.component';
 import { CraftComponent } from '../craft/craft.component';
@@ -21,7 +21,7 @@ const TAB_IDS: Tab[] = ['macros', 'craft', 'anoints', 'live', 'profit', 'alarm',
 
 @Component({
   selector: 'app-tools',
-  imports: [SideNavComponent, AlarmsComponent, CraftComponent, NotesComponent, TradesComponent, MacrosComponent, ComingSoonComponent, AnointsComponent, LiveSearchComponent],
+  imports: [SideNavComponent, AlarmsComponent, CraftComponent, NotesComponent, TradesComponent, MacrosComponent, ProfitComponent, AnointsComponent, LiveSearchComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tools.component.html',
   styleUrl: './tools.component.scss',

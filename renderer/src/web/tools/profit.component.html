@@ -1,0 +1,116 @@
+<span class="eyebrow">{{ 'profit.eyebrow' | t }}</span>
+<div class="copper-rule"></div>
+<h1>{{ 'profit.title' | t }}</h1>
+<p class="sub">{{ 'profit.sub' | t }}</p>
+
+@if (active(); as a) {
+  @if (stats(); as s) {
+    <section class="card session">
+      <div class="head">
+        <input type="text" class="name" [ngModel]="a.name" (ngModelChange)="setName($event)" [placeholder]="'profit.strategy' | t" maxlength="60" />
+        <button class="btn primary" (click)="end()">{{ 'profit.end' | t }}</button>
+        <button class="btn" (click)="discard()" [title]="'profit.discard.hint' | t">{{ 'profit.discard' | t }}</button>
+      </div>
+      <div class="stats">
+        <div><span>{{ 'profit.time' | t }}</span><b>{{ dur(s.secs) }}</b></div>
+        <div><span>{{ 'profit.maps' | t }}</span><b>{{ s.maps }}</b></div>
+        <div><span>{{ 'profit.mapsHour' | t }}</span><b>{{ eco.fmt(s.mapsPerHour) }}</b></div>
+        <div><span>{{ 'profit.avgMap' | t }}</span><b>{{ s.avgMapSecs ? dur(s.avgMapSecs) : '—' }}</b></div>
+        <div><span>{{ 'profit.deaths' | t }}</span><b>{{ s.deaths }}</b></div>
+      </div>
+      @if (!s.maps) {
+        <p class="muted">{{ 'profit.noMaps' | t }}</p>
+      }
+    </section>
+  }
+
+  @if (!exPerDiv()) {
+    <p class="muted warn">{{ eco.busy() ? ('profit.loadingPrices' | t) : ('profit.noPrices' | t) }}</p>
+  }
+
+  <div class="cols">
+    @for (side of sides; track side.id) {
+      <section class="card">
+        <h2>
+          {{ side.title | t }}
+          <b>{{ money(total(side.id)) }}</b>
+        </h2>
+        <input type="text" class="find" [placeholder]="side.hint | t" [ngModel]="query()[side.id]" (ngModelChange)="setQuery(side.id, $event)" />
+        @if (found()[side.id].length) {
+          <ul class="found">
+            @for (r of found()[side.id]; track r.kind + r.id) {
+              <li>
+                <button (click)="add(side.id, r)">
+                  @if (r.icon) {
+                    <img [src]="r.icon" alt="" />
+                  }
+                  <span class="nm">{{ eco.nm(r.name) }}</span>
+                  <span class="muted">{{ eco.fmt(r.div) }} div</span>
+                </button>
+              </li>
+            }
+          </ul>
+        } @else if (query()[side.id].trim()) {
+          <p class="muted">{{ 'profit.nothing' | t }}</p>
+        }
+
+        @if (side.id === 'spends') {
+          <label class="permap">
+            <span>{{ 'profit.perMap' | t }}</span>
+            <input type="number" min="0" step="any" [ngModel]="a.perMapEx" (ngModelChange)="setPerMap($event)" />
+          </label>
+        }
+
+        @for (l of lines(side.id); track l) {
+          <div class="line">
+            @if (iconOf(l)) {
+              <img [src]="iconOf(l)" alt="" />
+            }
+            <span class="nm">{{ nm(l.name) }}</span>
+            <input type="number" min="0" step="1" [ngModel]="l.qty" (ngModelChange)="setQty(side.id, l, $event)" [attr.aria-label]="'profit.qty' | t" />
+            <button class="ic" (click)="remove(side.id, l)" [title]="'profit.remove' | t"><app-icon name="trash" [size]="18" /></button>
+          </div>
+        } @empty {
+          <p class="muted">{{ 'profit.empty' | t }}</p>
+        }
+      </section>
+    }
+  </div>
+
+  @if (result(); as r) {
+    <section class="card result" [class.neg]="r.profitDiv < 0">
+      <div><span>{{ 'profit.totalGain' | t }}</span><b>{{ money(r.gainDiv) }}</b></div>
+      <div><span>{{ 'profit.totalSpent' | t }}</span><b>{{ money(r.spentDiv) }}</b></div>
+      <div class="big"><span>{{ 'profit.profit' | t }}</span><b>{{ money(r.profitDiv) }}</b></div>
+      <div><span>{{ 'profit.perHour' | t }}</span><b>{{ money(r.profitPerHourDiv) }}</b></div>
+      <div><span>{{ 'profit.perMapResult' | t }}</span><b>{{ money(r.profitPerMapDiv) }}</b></div>
+    </section>
+  }
+} @else {
+  <section class="card session">
+    <div class="head">
+      <input type="text" class="name" [(ngModel)]="draftName" [placeholder]="'profit.strategy' | t" maxlength="60" (keydown.enter)="start()" />
+      <button class="btn primary" (click)="start()">{{ 'profit.start' | t }}</button>
+    </div>
+    <p class="muted">{{ 'profit.startHint' | t }}</p>
+  </section>
+}
+
+<section class="card hist">
+  <h2>{{ 'profit.history' | t }}</h2>
+  @for (h of history(); track h.id) {
+    <div class="hrow">
+      <div class="h-main">
+        <b>{{ h.name || ('profit.unnamed' | t) }}</b>
+        <span class="muted">{{ date(h.startedAt) }} · {{ dur(h.secs) }} · {{ h.maps }} {{ 'profit.maps.short' | t }} · {{ h.deaths }} {{ 'profit.deaths.short' | t }}</span>
+      </div>
+      <div class="h-num" [class.neg]="h.profitDiv < 0">
+        <b>{{ money(h.profitDiv, h.exPerDiv) }}</b>
+        <span class="muted">{{ money(perHour(h), h.exPerDiv) }}{{ 'profit.perHourSuffix' | t }}</span>
+      </div>
+      <button class="ic" (click)="removeSaved(h.id)" [title]="'profit.remove' | t"><app-icon name="trash" [size]="18" /></button>
+    </div>
+  } @empty {
+    <p class="muted">{{ 'profit.historyEmpty' | t }}</p>
+  }
+</section>

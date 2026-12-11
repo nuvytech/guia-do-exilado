@@ -19,6 +19,7 @@
     "test:travel": "node --no-warnings scripts/test-hideout-travel.mjs",
     "test:live": "node --no-warnings scripts/test-live-search.mjs",
     "test:timer": "node --no-warnings scripts/test-timer-reset.mjs",
+    "test:profit": "node --no-warnings scripts/test-profit.mjs",
     "test:character": "node --no-warnings scripts/test-character-pick.mjs",
     "test:item-log": "node --no-warnings scripts/test-item-log.mjs",
     "test:progress-export": "node --no-warnings scripts/test-progress-export.mjs",
