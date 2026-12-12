@@ -5,16 +5,8 @@ import { EconomyState, KINDS, Row } from '../economy/economy.state';
 import { I18n, TPipe } from '../i18n/i18n';
 import { MapTrackerService } from '../map-check/map-tracker.service';
 import { IconComponent } from '../ui/icon.component';
-import { Line, computeResult, exPerDivine, fmtDuration, runsInSession, sessionStats, sumDiv, toDiv } from './profit';
-
-interface Active {
-  startedAt: number;
-  name: string;
-  gains: Line[];
-  spends: Line[];
-  // Optional fixed cost per map, in exalted.
-  perMapEx: number;
-}
+import { ActiveSession as Active, Line, PROFIT_KEY, computeResult, exPerDivine, fmtDuration, matchDrop, runsInSession, sessionStats, sumDiv, toDiv } from './profit';
+import { ProfitHudService } from './profit-hud.service';
 
 interface Saved {
   id: string;
@@ -37,11 +29,12 @@ interface Store {
 
 type Side = 'gains' | 'spends';
 
-const KEY = 'gde.profit.v1';
+const KEY = PROFIT_KEY;
 const MAX_HISTORY = 50;
 const MAX_FOUND = 8;
 
-// Only from Client.txt (via the map tracker) and what the player types; reads neither the screen nor the game.
+// Only from Client.txt (via the map tracker), what the player types and the items the player copies (offered, never added alone);
+// reads neither the screen nor the game.
 @Component({
   selector: 'app-profit',
   imports: [TPipe, FormsModule, IconComponent],
@@ -55,6 +48,7 @@ export class ProfitComponent implements OnInit {
   private game = inject(DataService);
   private tracker = inject(MapTrackerService);
   protected readonly eco = inject(EconomyState);
+  protected readonly hud = inject(ProfitHudService);
 
   private readonly store = signal<Store>(this.load());
   protected readonly active = computed(() => this.store().active);
@@ -101,6 +95,14 @@ export class ProfitComponent implements OnInit {
     return { gains: pick(q.gains), spends: pick(q.spends) };
   });
 
+  // Item copied in the game with a poe.ninja price: asked before adding (never added alone).
+  protected readonly dropOffer = computed<{ row: Row; qty: number } | null>(() => {
+    const d = this.hud.pendingDrop();
+    if (!d || !this.active()) return null;
+    const row = matchDrop(d, Object.values(this.eco.data()).flat(), (r) => [r.name, this.eco.nm(r.name)]);
+    return row ? { row, qty: d.qty } : null;
+  });
+
   constructor() {
     effect(() => {
       try {
@@ -108,11 +110,37 @@ export class ProfitComponent implements OnInit {
       } catch {
         /* no space left: carries on without saving */
       }
+      this.hud.changed();
     });
+    // The mini HUD uses the live prices while this tab is open, and keeps the last ex rate after.
+    effect(() => this.hud.setExPerDiv(this.exPerDiv()));
+    this.hud.setLivePrice(this.priceOf);
     const timer = setInterval(() => {
       if (this.active()) this.now.set(Date.now());
     }, 1000);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(timer);
+      this.hud.setLivePrice(null);
+    });
+  }
+
+  protected toggleHud(): void {
+    this.hud.setOn(!this.hud.on());
+  }
+
+  protected addDrop(): void {
+    const o = this.dropOffer();
+    if (!o) return;
+    this.patch((a) => {
+      const i = a.gains.findIndex((l) => l.kind === o.row.kind && l.id === o.row.id);
+      const gains = i >= 0 ? a.gains.map((l, j) => (j === i ? { ...l, qty: l.qty + o.qty } : l)) : [...a.gains, { kind: o.row.kind, id: o.row.id, name: o.row.name, div: this.inDiv(o.row.div), qty: o.qty }];
+      return { ...a, gains };
+    });
+    this.hud.pendingDrop.set(null);
+  }
+
+  protected ignoreDrop(): void {
+    this.hud.pendingDrop.set(null);
   }
 
   ngOnInit(): void {

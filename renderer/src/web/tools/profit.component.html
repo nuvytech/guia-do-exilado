@@ -8,6 +8,9 @@
     <section class="card session">
       <div class="head">
         <input type="text" class="name" [ngModel]="a.name" (ngModelChange)="setName($event)" [placeholder]="'profit.strategy' | t" maxlength="60" />
+        <button class="btn" [class.on]="hud.on()" [attr.aria-pressed]="hud.on()" (click)="toggleHud()" [title]="'profit.hud.hint' | t">
+          <app-icon name="coins" [size]="16" /> {{ (hud.on() ? 'profit.hud.hide' : 'profit.hud.show') | t }}
+        </button>
         <button class="btn primary" (click)="end()">{{ 'profit.end' | t }}</button>
         <button class="btn" (click)="discard()" [title]="'profit.discard.hint' | t">{{ 'profit.discard' | t }}</button>
       </div>
@@ -21,6 +24,18 @@
       @if (!s.maps) {
         <p class="muted">{{ 'profit.noMaps' | t }}</p>
       }
+    </section>
+  }
+
+  @if (dropOffer(); as o) {
+    <section class="card drop" role="status">
+      @if (o.row.icon) {
+        <img [src]="o.row.icon" alt="" />
+      }
+      <span class="ask">{{ 'profit.drop.ask' | t: { n: o.qty, item: eco.nm(o.row.name) } }}</span>
+      <span class="muted">{{ money(inDiv(o.row.div) * o.qty) }}</span>
+      <button class="btn primary" (click)="addDrop()">{{ 'profit.drop.add' | t }}</button>
+      <button class="btn" (click)="ignoreDrop()">{{ 'profit.drop.ignore' | t }}</button>
     </section>
   }
 

@@ -271,6 +271,10 @@ contextBridge.exposeInMainWorld('exilado', {
     dragEnd: (kind) => ipcRenderer.send('widget:drag-end', kind),
     resetPosition: (kind) => ipcRenderer.send('widget:reset-position', kind),
   },
+  profit: {
+    watch: (on) => ipcRenderer.send('profit:watch', !!on),
+    onDrop: on('profit:drop'),
+  },
   hud: {
     sendState: (snapshot) => ipcRenderer.send('hud:state', snapshot),
     onState: on('hud:state'),

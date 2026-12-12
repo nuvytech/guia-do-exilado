@@ -9,13 +9,13 @@ const { kindZoom, applyZoom } = require('./zoom.cjs');
 const overlays = require('./overlays.cjs');
 const { showOverlay, hideOverlay } = require('./overlay-show.cjs');
 
-const WIDGET_KINDS = ['alarm', 'note'];
+const WIDGET_KINDS = ['alarm', 'note', 'profit'];
 
-const WIDGET_WIDTH = { alarm: 340, note: 330 };
+const WIDGET_WIDTH = { alarm: 340, note: 330, profit: 250 };
 const widgetWins = shared.widgetWins;
 const widgetShown = {};
 const widgetDrag = {};
-const widgetSize = { alarm: 120, note: 140 };
+const widgetSize = { alarm: 120, note: 140, profit: 130 };
 let widgetStore = null;
 let widgetPos = {};
 let widgetState = null;
@@ -28,9 +28,10 @@ function loadWidgetPositions(dataDir) {
 function widgetDefaultPosition(kind) {
   const { bounds } = screen.getPrimaryDisplay();
   const z = kindZoom(kind);
-  return kind === 'alarm'
-    ? { x: Math.round(bounds.x + bounds.width - (WIDGET_WIDTH.alarm + 24) * z), y: Math.round(bounds.y + 90 * z) }
-    : { x: Math.round(bounds.x + 24 * z), y: Math.round(bounds.y + 140 * z) };
+  if (kind === 'alarm') return { x: Math.round(bounds.x + bounds.width - (WIDGET_WIDTH.alarm + 24) * z), y: Math.round(bounds.y + 90 * z) };
+  // Profit: right side, below the alarm.
+  if (kind === 'profit') return { x: Math.round(bounds.x + bounds.width - (WIDGET_WIDTH.profit + 24) * z), y: Math.round(bounds.y + 300 * z) };
+  return { x: Math.round(bounds.x + 24 * z), y: Math.round(bounds.y + 140 * z) };
 }
 
 function createWidgetWindow(kind) {
@@ -81,8 +82,9 @@ function evalWidgets(fg = shared.lastFg) {
   const want = {
     alarm: !!widgetState.alarmOverlay && widgetState.alarms.length > 0 && (inGame || ringing),
     note: widgetState.notes.length > 0 && inGame,
+    profit: !!widgetState.profit && inGame,
   };
-  const hasContent = { alarm: !!widgetState.alarmOverlay && widgetState.alarms.length > 0, note: widgetState.notes.length > 0 };
+  const hasContent = { alarm: widgetHasContent('alarm'), note: widgetHasContent('note'), profit: widgetHasContent('profit') };
   for (const kind of WIDGET_KINDS) {
     let win = widgetWins[kind];
     if (win && win.isDestroyed()) win = widgetWins[kind] = null;
@@ -108,7 +110,9 @@ function evalWidgets(fg = shared.lastFg) {
 
 function widgetHasContent(kind) {
   if (!widgetState) return false;
-  return kind === 'alarm' ? !!widgetState.alarmOverlay && widgetState.alarms.length > 0 : widgetState.notes.length > 0;
+  if (kind === 'alarm') return !!widgetState.alarmOverlay && widgetState.alarms.length > 0;
+  if (kind === 'profit') return !!widgetState.profit;
+  return widgetState.notes.length > 0;
 }
 
 // The game may put itself on top again when focused.
@@ -119,7 +123,7 @@ function raiseShownWidgets() {
 function registerWidgetIpc() {
   ipcMain.on('widgets:state', (_e, state) => {
     // evalWidgets runs every second and reads both lists.
-    widgetState = state && typeof state === 'object' && Array.isArray(state.alarms) && Array.isArray(state.notes) ? state : null;
+    widgetState = state && typeof state === 'object' && Array.isArray(state.alarms) && Array.isArray(state.notes) ? { ...state, profit: state.profit && typeof state.profit === 'object' ? state.profit : null } : null;
     for (const kind of WIDGET_KINDS) overlays.send(widgetWins[kind], 'widgets:state', widgetState);
     evalWidgets();
   });

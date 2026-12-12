@@ -50,6 +50,32 @@ input[type='number'] {
     min-width: 12rem;
   }
 }
+.head .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  &.on {
+    border-color: var(--copper-dim);
+    color: #f0dcb4;
+  }
+}
+.drop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-color: var(--copper-dim);
+  img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+  }
+  .ask {
+    flex: 1;
+    min-width: 12rem;
+    font-weight: 600;
+  }
+}
 .session .muted {
   margin-top: 10px;
 }

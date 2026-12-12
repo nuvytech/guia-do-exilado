@@ -329,6 +329,44 @@
   }
 }
 
+// Profit session mini HUD.
+.pstats,
+.pmoney {
+  display: grid;
+  gap: 2px 10px;
+  padding: 7px 10px;
+  div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  span {
+    color: #9a8a76;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  b {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+.pstats {
+  grid-template-columns: repeat(3, 1fr);
+  border-bottom: 1px solid #3a3027;
+}
+.pmoney {
+  grid-template-columns: 1fr;
+  b {
+    color: #9fd18b;
+  }
+  &.neg b {
+    color: #e2876f;
+  }
+}
+
 @keyframes glow {
   50% {
     opacity: 1;

@@ -1,6 +1,6 @@
 // Usage: npm run test:profit
 import assert from 'node:assert/strict';
-import { runsInSession, sessionStats, sumDiv, computeResult, exPerDivine, fmtDuration, toDiv } from '../renderer/src/web/tools/profit.ts';
+import { runsInSession, sessionStats, sumDiv, computeResult, exPerDivine, fmtDuration, toDiv, fmtAmount, activeFromStore, hudSummary, parseDrop, matchDrop } from '../renderer/src/web/tools/profit.ts';
 
 const T0 = 1_000_000_000_000;
 const MIN = 60_000;
@@ -57,5 +57,59 @@ assert.ok(computeResult(0, 3, 0, 2, 3600, 100).profitDiv < 0, 'prejuízo fica ne
 assert.equal(fmtDuration(65), '1:05');
 assert.equal(fmtDuration(3725), '1:02:05');
 assert.equal(fmtDuration(-4), '0:00');
+
+// --- fmtAmount ---
+assert.equal(fmtAmount(1234.4), '1,234');
+assert.equal(fmtAmount(-12.34), '-12.3');
+assert.equal(fmtAmount(0.5), '0.5');
+assert.equal(fmtAmount(0.004), '0.004');
+assert.equal(fmtAmount(-0.004), '-0.004');
+
+// --- sessão gravada ---
+assert.equal(activeFromStore(null), null);
+assert.equal(activeFromStore('{quebrado'), null, 'JSON quebrado não derruba');
+assert.equal(activeFromStore(JSON.stringify({ active: null, history: [] })), null);
+const act = activeFromStore(JSON.stringify({ active: { startedAt: T0, name: 'Breach', gains: [{ kind: 'currency', id: 'divine', name: 'Divine Orb', div: 1, qty: 3 }], spends: 'x', perMapEx: '10' } }));
+assert.equal(act.name, 'Breach');
+assert.equal(act.gains.length, 1);
+assert.deepEqual(act.spends, [], 'lista estragada vira vazia');
+assert.equal(act.perMapEx, 10);
+
+// --- mini HUD ---
+const hud = hudSummary(act, runs, T0 + 30 * MIN, 100);
+assert.equal(hud.maps, 3);
+assert.equal(hud.secs, 1800);
+assert.equal(hud.mapsPerHour, 6);
+assert.ok(Math.abs(hud.profitDiv - 2.7) < 1e-9, '3 div - 3 mapas x 10 ex (0,3 div)');
+assert.ok(Math.abs(hud.profitPerHourDiv - 5.4) < 1e-9);
+const hudLive = hudSummary(act, runs, T0 + 30 * MIN, 100, () => 2);
+assert.ok(Math.abs(hudLive.profitDiv - 5.7) < 1e-9, 'preço ao vivo vence o gravado');
+
+// --- drop pelo item copiado ---
+const SEP = '--------';
+const exalted = ['Item Class: Stackable Currency', 'Rarity: Currency', 'Exalted Orb', SEP, 'Stack Size: 7/20', SEP, 'Augments a Magic item'].join('\r\n');
+assert.deepEqual(parseDrop(exalted), { name: 'Exalted Orb', qty: 7 });
+const ptDiv = ['Classe do Item: Moedas Empilháveis', 'Raridade: Moeda', 'Orbe Divino', SEP, 'Tamanho da Pilha: 1.234/5.000'].join('\n');
+assert.deepEqual(parseDrop(ptDiv), { name: 'Orbe Divino', qty: 1234 }, 'cliente em português, milhar com ponto');
+const unique = ['Item Class: Rings', 'Rarity: Unique', 'Andvarius', 'Gold Ring', SEP, 'Item Level: 80'].join('\n');
+assert.deepEqual(parseDrop(unique), { name: 'Andvarius', qty: 1 }, 'sem pilha conta 1');
+assert.equal(parseDrop(['Item Class: Rings', 'Rarity: Rare', 'Doom Loop', 'Gold Ring'].join('\n')), null, 'raro tem nome sorteado');
+assert.equal(parseDrop(['Item Class: Rings', 'Rarity: Magic', 'Gold Ring of the Fox'].join('\n')), null);
+assert.equal(parseDrop('Exalted Orb'), null, 'texto que não é item');
+assert.equal(parseDrop(''), null);
+
+const rows = [
+  { kind: 'currency', id: 'exalted', name: 'Exalted Orb', div: 0.01 },
+  { kind: 'currency', id: 'divine', name: 'Divine Orb', div: 1 },
+  { kind: 'currency', id: 'chance', name: 'Orb of Chance', div: 0, noPrice: true },
+];
+const pt = { 'Divine Orb': 'Orbe Divino', 'Exalted Orb': 'Orbe Exaltado' };
+const names = (r) => [r.name, pt[r.name] ?? r.name];
+assert.equal(matchDrop({ name: 'Exalted Orb', qty: 7 }, rows)?.id, 'exalted');
+assert.equal(matchDrop({ name: 'exalted orb ', qty: 1 }, rows)?.id, 'exalted', 'sem diferenciar maiúsculas');
+assert.equal(matchDrop({ name: 'Orbe Divino', qty: 1 }, rows, names)?.id, 'divine', 'nome no idioma do jogo');
+assert.equal(matchDrop({ name: 'Orbe Divino', qty: 1 }, rows), null, 'sem tradução não casa');
+assert.equal(matchDrop({ name: 'Orb of Chance', qty: 1 }, rows), null, 'linha sem preço fica de fora');
+assert.equal(matchDrop({ name: 'Exalted', qty: 1 }, rows), null, 'só nome exato');
 
 console.log('calculadora de lucro: testes OK');

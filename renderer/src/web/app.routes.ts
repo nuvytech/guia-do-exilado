@@ -10,6 +10,7 @@ export const routes: Routes = [
   { path: 'compare', loadComponent: () => import('./compare/compare-overlay.component').then((m) => m.CompareOverlayComponent) },
   { path: 'widget/alarm', loadComponent: () => import('./alarms/widget-alarm.component').then((m) => m.WidgetAlarmComponent) },
   { path: 'widget/note', loadComponent: () => import('./notes/widget-note.component').then((m) => m.WidgetNoteComponent) },
+  { path: 'widget/profit', loadComponent: () => import('./tools/widget-profit.component').then((m) => m.WidgetProfitComponent) },
   { path: 'layouts', loadComponent: () => import('./leveling/zone-layouts.component').then((m) => m.ZoneLayoutsComponent) },
   { path: 'hud', loadComponent: () => import('./leveling/hud.component').then((m) => m.HudComponent) },
   // --- slot: gems ---

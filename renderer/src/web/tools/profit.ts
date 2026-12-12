@@ -91,3 +91,116 @@ export function fmtDuration(secs: number): string {
   const pad = (n: number): string => String(n).padStart(2, '0');
   return h > 0 ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`;
 }
+
+export function fmtAmount(n: number, locale = 'en'): string {
+  const a = Math.abs(n);
+  // Tiny values keep two significant digits so they never show as 0.
+  if (a > 0 && a < 0.01) return n.toLocaleString(locale, { maximumSignificantDigits: 2 });
+  const r = a >= 100 ? Math.round(n) : a >= 10 ? Math.round(n * 10) / 10 : Math.round(n * 100) / 100;
+  return r.toLocaleString(locale);
+}
+
+// --- Session kept in localStorage (the main window owns it) ---
+
+export const PROFIT_KEY = 'gde.profit.v1';
+
+export interface ActiveSession {
+  startedAt: number;
+  name: string;
+  gains: Line[];
+  spends: Line[];
+  // Optional fixed cost per map, in exalted.
+  perMapEx: number;
+}
+
+/** Active session from the stored JSON; null when missing or damaged. */
+export function activeFromStore(raw: string | null): ActiveSession | null {
+  try {
+    const a = (JSON.parse(raw ?? 'null') as { active?: Partial<ActiveSession> | null } | null)?.active;
+    if (!a || typeof a.startedAt !== 'number') return null;
+    return {
+      startedAt: a.startedAt,
+      name: typeof a.name === 'string' ? a.name : '',
+      gains: Array.isArray(a.gains) ? a.gains : [],
+      spends: Array.isArray(a.spends) ? a.spends : [],
+      perMapEx: Number(a.perMapEx) || 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export interface HudSummary {
+  secs: number;
+  maps: number;
+  mapsPerHour: number;
+  profitDiv: number;
+  profitPerHourDiv: number;
+}
+
+/** What the in-game mini HUD shows; `price` gives the live price when known (else the stored one). */
+export function hudSummary(a: ActiveSession, runs: readonly RunLike[], nowMs: number, exPerDiv: number, price?: (l: Line) => number | undefined): HudSummary {
+  const st = sessionStats(runs, a.startedAt, nowMs);
+  const res = computeResult(sumDiv(a.gains, price), sumDiv(a.spends, price), a.perMapEx, st.maps, st.secs, exPerDiv);
+  return { secs: st.secs, maps: st.maps, mapsPerHour: st.mapsPerHour, profitDiv: res.profitDiv, profitPerHourDiv: res.profitPerHourDiv };
+}
+
+// --- Drop from a copied item ---
+
+export interface Drop {
+  name: string;
+  qty: number;
+}
+
+const SEPARATOR = /^-{8,}$/;
+const STACK = /^(?:Stack Size|Tamanho da Pilha):\s*([\d.,\s]+)\/\s*[\d.,\s]+$/i;
+// Rare and magic names are rolled: they never match a poe.ninja line.
+const ROLLED = /^(?:Rare|Magic|Rar[oa]|M[aá]gic[oa])$/i;
+
+/** Name and stack size of an item copied in the game (English or Portuguese client); null when it is not an item. */
+export function parseDrop(text: string): Drop | null {
+  const lines = String(text || '')
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((l) => l.trim());
+  let cls = '';
+  let rarity = '';
+  let name = '';
+  let qty = 0;
+  let head = true;
+  for (const line of lines) {
+    if (!line) continue;
+    if (SEPARATOR.test(line)) {
+      head = false;
+      continue;
+    }
+    if (head) {
+      let m = /^(?:Item Class|Classe do Item):\s*(.+)$/.exec(line);
+      if (m) {
+        cls = m[1];
+        continue;
+      }
+      m = /^(?:Rarity|Raridade):\s*(.+)$/.exec(line);
+      if (m) {
+        rarity = m[1];
+        continue;
+      }
+      if (!name) name = line;
+      continue;
+    }
+    const s = STACK.exec(line);
+    if (s && !qty) qty = Number(s[1].replace(/[^\d]/g, '')) || 0;
+  }
+  if (!cls || !name || ROLLED.test(rarity)) return null;
+  return { name, qty: Math.max(1, qty) };
+}
+
+/**
+ * Line priced on poe.ninja with the copied name; `names` gives every name a line may show
+ * (English and the game's language). Lines with no price are skipped.
+ */
+export function matchDrop<R extends { name: string; noPrice?: boolean }>(drop: Drop, rows: readonly R[], names: (r: R) => readonly string[] = (r) => [r.name]): R | null {
+  const want = drop.name.trim().toLowerCase();
+  if (!want) return null;
+  return rows.find((r) => !r.noPrice && names(r).some((n) => n.trim().toLowerCase() === want)) ?? null;
+}

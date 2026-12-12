@@ -353,18 +353,32 @@ export interface HudQuestItem {
   verb: QuestVerb;
 }
 
-export type WidgetKind = 'alarm' | 'note';
+export type WidgetKind = 'alarm' | 'note' | 'profit';
+
+// Mini HUD of the profit session: values already formatted by the main window.
+export interface WidgetProfit {
+  name: string;
+  time: string;
+  maps: number;
+  mapsHour: string;
+  profit: string;
+  perHour: string;
+  neg: boolean;
+}
 
 export interface WidgetSnapshot {
   alarmOverlay: boolean;
   // `at`: set for a time of day (no pause or restart).
   alarms: { id: string; label: string; time: string; state: 'running' | 'paused' | 'ringing'; pct: number; at: boolean; detail: string }[];
   notes: { id: string; title: string; text: string; icon: string; tasks: { id: string; text: string; done: boolean }[] }[];
+  // Null when the HUD is off or there is no active session.
+  profit: WidgetProfit | null;
 }
 
 export type WidgetCommand =
   | { type: 'alarm-pause' | 'alarm-resume' | 'alarm-restart' | 'alarm-remove' | 'alarm-snooze'; id: string }
   | { type: 'alarm-close' }
+  | { type: 'profit-close' }
   | { type: 'note-unpin'; id: string }
   | { type: 'note-close' }
   | { type: 'note-task'; id: string; taskId: string };

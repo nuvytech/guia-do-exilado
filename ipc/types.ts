@@ -853,6 +853,11 @@ export interface ExiladoBridge {
     dragEnd(kind: WidgetKind): void;
     resetPosition(kind: WidgetKind): void;
   };
+  // Profit session: item copies are only forwarded while a session is active (watch(true)).
+  profit: {
+    watch(on: boolean): void;
+    onDrop(cb: (text: string) => void): Unsub;
+  };
   hud: {
     sendState(s: HudSnapshot): void;
     onState(cb: (s: HudSnapshot) => void): Unsub;
