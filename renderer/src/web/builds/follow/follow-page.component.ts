@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output, signal, viewChild } from '@angular/core';
+import { bridge } from '../../background/bridge';
 import { DataService } from '../../background/data.service';
 import { I18n, TPipe } from '../../i18n/i18n';
 import { IconComponent } from '../../ui/icon.component';
@@ -96,6 +97,48 @@ export class FollowPageComponent {
 
   protected change(): void {
     this.importBox()?.focus();
+  }
+
+  // Game planner and loot filter (the bar under the header).
+  protected readonly sending = signal(false);
+  protected readonly filtering = signal(false);
+  protected readonly filterAdded = signal(0);
+  protected readonly gameMsg = signal<{ text: string; err: boolean } | null>(null);
+
+  constructor() {
+    void bridge.lootfilter.status().then((s) => {
+      if (!('error' in s)) this.filterAdded.set(s.buildRules ?? 0);
+    });
+  }
+
+  protected async sendPlanner(): Promise<void> {
+    this.sending.set(true);
+    try {
+      const res = await bridge.follow.exportPlanner();
+      if (!res.ok) return this.gameMsg.set({ text: this.i18n.t('follow.err.' + res.code), err: true });
+      const r = res.data;
+      if ('error' in r) return this.gameMsg.set({ text: this.i18n.t('follow.planner.err.' + r.error), err: true });
+      const gaps = r.missing.passives + r.missing.gems.length;
+      const key = !r.pob2 ? 'follow.planner.donePob' : gaps ? 'follow.planner.doneGaps' : 'follow.planner.done';
+      let text = this.i18n.t(key, { n: r.written, gaps });
+      if (r.conflicts) text += ' ' + this.i18n.t('follow.planner.conflicts', { n: r.conflicts });
+      this.gameMsg.set({ text, err: r.written === 0 });
+    } finally {
+      this.sending.set(false);
+    }
+  }
+
+  protected async filterRules(on: boolean): Promise<void> {
+    this.filtering.set(true);
+    try {
+      const res = await bridge.lootfilter.buildRules(on);
+      if ('error' in res) return this.gameMsg.set({ text: this.i18n.t('lf.err.' + res.error), err: true });
+      this.filterAdded.set(on ? res.added : 0);
+      const text = !on ? this.i18n.t('follow.filter.removed') : res.added ? this.i18n.t('follow.filter.done', { n: res.added }) : this.i18n.t('follow.filter.none');
+      this.gameMsg.set({ text, err: false });
+    } finally {
+      this.filtering.set(false);
+    }
   }
 
   protected async stop(): Promise<void> {

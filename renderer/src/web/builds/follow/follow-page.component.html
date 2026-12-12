@@ -54,6 +54,21 @@
     </div>
   </header>
 
+  <div class="game-bar">
+    <button type="button" class="btn small" [disabled]="sending()" [title]="'follow.planner.hint' | t" (click)="sendPlanner()">
+      <app-icon name="download" [size]="16" /> {{ 'follow.planner.send' | t }}
+    </button>
+    <button type="button" class="btn small" [disabled]="filtering()" [title]="'follow.filter.hint' | t" (click)="filterRules(true)">
+      <app-icon name="sliders" [size]="16" /> {{ 'follow.filter.add' | t }}
+    </button>
+    @if (filterAdded() > 0) {
+      <button type="button" class="btn ghost small" [disabled]="filtering()" (click)="filterRules(false)">{{ 'follow.filter.remove' | t }}</button>
+    }
+    @if (gameMsg(); as m) {
+      <span class="game-msg" [class.err]="m.err" role="status">{{ m.text }}</span>
+    }
+  </div>
+
   <div class="layout">
     <div class="main">
       @if (b.stages.length > 1) {

@@ -343,6 +343,20 @@
           </div>
         </div>
       </div>
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'set.follow.planner' | t }}</span>
+          <span class="d">{{ 'set.follow.planner.d' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().follow.planner !== false" (change)="state.patchBool('follow', 'planner', $event)" /></div>
+      </label>
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'set.follow.filterRules' | t }}</span>
+          <span class="d">{{ 'set.follow.filterRules.d' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().follow.filterRules === true" (change)="state.patchBool('follow', 'filterRules', $event)" /></div>
+      </label>
     </div>
   }
 </section>

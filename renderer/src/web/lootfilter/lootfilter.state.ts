@@ -411,6 +411,11 @@ export class LootfilterState {
     return this.change(() => this.api.undo(index));
   }
 
+  // Takes back what Minha build › Destacar no filtro added (the player's own changes stay).
+  removeBuildRules(): Promise<void> {
+    return this.change(() => this.api.buildRules(false));
+  }
+
   async resetAll(): Promise<void> {
     if (!confirm(this.i18n.t('lf.resetConfirm'))) return;
     await this.change(() => this.api.reset());

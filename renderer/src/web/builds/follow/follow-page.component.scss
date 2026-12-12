@@ -120,6 +120,21 @@
   }
 }
 
+.game-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+  .game-msg {
+    font-size: var(--fs-sm);
+    color: var(--text-2);
+    &.err {
+      color: var(--warn);
+    }
+  }
+}
+
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(15rem, 22vw, 20rem);

@@ -16,6 +16,8 @@ const store = require('./follow-store.cjs');
 const { importBuild, silentDeps } = require('./follow-import.cjs');
 const { canRefresh, classifyInput } = require('./import-input.cjs');
 const { FollowError, fail, toReply } = require('./follow-errors.cjs');
+// Loaded on use: it needs a running Electron app.
+const planner = () => require('./follow-planner.cjs');
 
 const MAX_POB_BYTES = 16 * 1024 * 1024;
 const WATCH_MS = 1500;
@@ -133,6 +135,8 @@ async function importAndFollow(input, deps) {
     if (started !== generation) fail('cancelled');
     const build = withPobFile(imported);
     follow(build);
+    planner().autoExport(activeBuild);
+    planner().autoFilterRules(activeBuild);
     dlog('seguir build: importada', { fonte: build.source.kind, etapas: build.stages.length, pob: Boolean(build.pob) });
     return build;
   } finally {
@@ -165,6 +169,7 @@ async function checkOnStart() {
     // The PoB XML is tied to the object it came with: the copy must carry it, or the build loses its PoB file.
     const build = withPobFile(withPobXml({ ...fresh, importedAt: before.importedAt }, pobXmlOf(fresh)));
     follow(build);
+    planner().autoExport(activeBuild);
     dlog('seguir build: atualizada ao abrir', { fonte: build.source.kind, etapas: build.stages.length });
   } catch (err) {
     dlog('seguir build: conferência ao abrir falhou, mantida a salva', { code: err instanceof FollowError ? err.code : 'error' });
@@ -200,7 +205,10 @@ function followProfile(profileId) {
   if (!known) build = followPob.fromProfile(profile, pob.xml, { id: store.newId(), importedAt: Date.now(), mtimeMs: pob.mtimeMs });
   else if (known.pob.mtimeMs === pob.mtimeMs && known.pob.xmlPath === profile.xmlPath) build = known;
   else build = followPob.refreshFromXml({ ...known, pob: { ...known.pob, xmlPath: profile.xmlPath } }, pob.xml, pob.mtimeMs);
-  return follow(build);
+  follow(build);
+  planner().autoExport(activeBuild);
+  planner().autoFilterRules(activeBuild);
+  return build;
 }
 
 const unlink = (build) => {
@@ -305,6 +313,8 @@ function setStageLevel(stageId, level) {
   if (!next) fail('not-found');
   if (!store.saveBuild(next)) fail('invalid');
   changed(next);
+  // The stage start is the level range of its planner file.
+  planner().autoExport(activeBuild);
   return next;
 }
 
@@ -315,7 +325,15 @@ function setStageSkip(stageId, skipped) {
   if (!next) fail('not-found');
   if (!store.saveBuild(next)) fail('invalid');
   changed(next);
+  planner().autoExport(activeBuild);
   return next;
+}
+
+// "Enviar ao planejador do jogo": the stages written now. A folder or write problem comes back as { error }, not as a failure.
+function exportPlanner() {
+  const build = activeBuild();
+  if (!build) fail('not-found');
+  return planner().exportPlanner(build);
 }
 
 function stop() {
@@ -343,6 +361,7 @@ function registerFollowIpc() {
   ipcMain.handle('follow:from-profile', (e, profileId) =>
     fromMain(e) ? reply(async () => followProfile(profileId)) : reply(() => fail('invalid')),
   );
+  ipcMain.handle('follow:planner', (e) => (fromMain(e) ? reply(async () => exportPlanner()) : reply(() => fail('invalid'))));
   ipcMain.handle('follow:stop', (e) => {
     if (fromMain(e)) stop();
   });
