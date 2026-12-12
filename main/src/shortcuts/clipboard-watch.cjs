@@ -6,6 +6,7 @@ const { dlog } = require('../app/debug-log.cjs');
 const { looksLikeItem } = require('../app/item-text.cjs');
 const { routeItem } = require('../app/item-route.cjs');
 const { logItem } = require('../app/item-log.cjs');
+const { offerDrop, profitWatching } = require('./profit-drop.cjs');
 const compareWindow = require('../windowing/compare-window.cjs');
 const itemWindow = require('../windowing/item-window.cjs');
 const overlays = require('../windowing/overlays.cjs');
@@ -144,6 +145,8 @@ async function clipboardTickInner() {
       dlog('item copiado', { ok, poeFocused: fg.poeFocused, cls: fg.className, firstLine: text.split(/\r?\n/)[0] });
       if (ok && fg.poeFocused) detectGameLanguage(text);
       if (ok) logItem(text);
+      // Profit session: the main window asks before adding the item (nothing is added on its own).
+      if (ok) offerDrop(text);
       if (ok) {
         const pend = priceWindow.takePendingPrice();
         if (pend && Date.now() < pend.until) {
@@ -174,7 +177,7 @@ function stopClipboardWatch() {
 }
 
 function startClipboardWatch() {
-  const enabled = shared.config?.itemInfo?.enabled !== false || shared.config?.price?.enabled !== false || shared.config?.pob?.enabled === true || anyItemRouteOn();
+  const enabled = shared.config?.itemInfo?.enabled !== false || shared.config?.price?.enabled !== false || shared.config?.pob?.enabled === true || anyItemRouteOn() || profitWatching();
   if (enabled && !clipTimer) {
     // Not read at start (GGG policy); the Windows sequence number is enough to ignore older copies.
     lastClip = '';

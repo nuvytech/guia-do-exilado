@@ -345,6 +345,10 @@ function browserFallback(): ExiladoBridge {
       dragEnd: () => {},
       resetPosition: () => {},
     },
+    profit: {
+      watch: () => {},
+      onDrop: noop,
+    },
     hud: {
       sendState: (s) => hudPost('state', s),
       onState: (cb) => hudOn('state', cb),

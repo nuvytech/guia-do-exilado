@@ -17,6 +17,7 @@ const snapshot = require('./app/snapshot.cjs');
 const logSession = require('./host-files/log-session.cjs');
 const obsMirror = require('./server/obs-mirror.cjs');
 const clipboardWatch = require('./shortcuts/clipboard-watch.cjs');
+const profitDrop = require('./shortcuts/profit-drop.cjs');
 const gameFocus = require('./shortcuts/game-focus.cjs');
 const hotkeys = require('./shortcuts/hotkeys.cjs');
 const pobIpc = require('./pob/pob-ipc.cjs');
@@ -107,6 +108,7 @@ function registerIpc() {
   regexMenu.registerRegexIpc();
   layoutWindow.registerLayoutIpc();
   widgets.registerWidgetIpc();
+  profitDrop.registerProfitIpc(() => clipboardWatch.startClipboardWatch());
   hudWindow.registerHudIpc();
   obsMirror.registerObsIpc();
   // --- slot: anoints ---

@@ -2,6 +2,7 @@ import { Injectable, computed, effect, inject } from '@angular/core';
 import { bridge } from '../background/bridge';
 import { I18n } from '../i18n/i18n';
 import type { WidgetSnapshot } from '../background/models';
+import { ProfitHudService } from './profit-hud.service';
 import { ToolsService, clock, hhmm } from './tools.service';
 
 // The main window owns the alarms and notes; this publishes what the overlays show and runs their buttons.
@@ -9,6 +10,7 @@ import { ToolsService, clock, hhmm } from './tools.service';
 export class WidgetSyncService {
   private tools = inject(ToolsService);
   private i18n = inject(I18n);
+  private profit = inject(ProfitHudService);
 
   // Only changes when the text changes (the clock ticks 4x per second).
   private readonly snapshot = computed<WidgetSnapshot>(
@@ -30,6 +32,7 @@ export class WidgetSyncService {
         .notes()
         .filter((n) => n.pinned)
         .map((n) => ({ id: n.id, title: n.title.trim() || n.text.trim().split('\n')[0].slice(0, 40), text: n.title.trim() ? n.text : '', icon: n.icon || 'edit', tasks: n.tasks ?? [] })),
+      profit: this.profit.widget(),
     }),
     { equal: (x, y) => JSON.stringify(x) === JSON.stringify(y) },
   );
@@ -56,6 +59,9 @@ export class WidgetSyncService {
           break;
         case 'alarm-close':
           this.tools.overlayClosed.set(true);
+          break;
+        case 'profit-close':
+          this.profit.setOn(false);
           break;
         case 'note-close':
           this.tools.unpinAll();
