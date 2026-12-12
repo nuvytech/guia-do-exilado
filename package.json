@@ -1,6 +1,6 @@
 {
   "name": "guia-do-exilado",
-  "version": "0.8.6-nuvy.3",
+  "version": "0.8.6-nuvy.4",
   "scripts": {
     "ng": "ng",
     "content": "node dataParser/build-content.mjs",
