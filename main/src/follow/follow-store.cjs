@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { FOLLOW_FORMAT, treeSets } = require('./follow-model.cjs');
+const { validDocId } = require('./mobalytics-planner.cjs');
 
 const BUILDS_KEPT = 5;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -111,7 +112,11 @@ function cleanBuild(raw) {
     name: str(raw.name),
     className: str(raw.className),
     ascendancy: str(raw.ascendancy),
-    source: { kind: SOURCE_KINDS.has(source.kind) ? source.kind : 'pob', url: str(source.url, 2000) },
+    source: {
+      kind: SOURCE_KINDS.has(source.kind) ? source.kind : 'pob',
+      url: str(source.url, 2000),
+      ...(validDocId(source.docId) ? { docId: source.docId } : {}),
+    },
     importedAt: Number.isFinite(raw.importedAt) ? raw.importedAt : 0,
     notes: str(raw.notes, MAX.notes),
     stages,

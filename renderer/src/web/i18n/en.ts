@@ -467,6 +467,7 @@ export const EN: Record<string, string> = {
   'follow.planner.done': '{n} stage(s) in the game planner. Open the Archetype Planner in the game to pick one.',
   'follow.planner.doneGaps': '{n} stage(s) in the game planner. {gaps} passive(s) or gem(s) were left out because we do not have their game id.',
   'follow.planner.donePob': '{n} stage(s) in the game planner, with items and known gems only: install Path of Building 2 to bring the tree too.',
+  'follow.planner.doneMobalytics': "{n} stage(s) in the game planner, with Mobalytics' own files (gems and passives with the game's ids).",
   'follow.planner.conflicts': '{n} stage(s) not saved: another build already has the same name.',
   'follow.planner.err.no-build': 'Follow a build first.',
   'follow.planner.err.no-game-folder': 'We could not find the game folder in Documents. Pick the folder in the Filter tab.',

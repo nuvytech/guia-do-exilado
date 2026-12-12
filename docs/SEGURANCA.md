@@ -37,6 +37,9 @@ Sempre por uma tecla ou um clique seu, só com o PoE2 em foco:
   quando o site pede para esperar.
 - O login no site de trade é opcional e feito na página oficial. O app não vê sua senha e não faz nada na sua
   conta: só busca itens.
+- Build seguida do Mobalytics: o app pede ao próprio Mobalytics (só `https://mobalytics.gg`, sem login) os arquivos do
+  Planejador de Arquétipo de cada etapa, os mesmos do botão de download do site. Cada arquivo é conferido (só dados, no
+  máximo 20 etapas e 2 MB) antes de ir para a pasta `BuildPlanner` do jogo. Arquivos que não são do app nunca são trocados.
 
 ## Atualizações
 
@@ -89,6 +92,9 @@ Always from a key press or click of yours, only with PoE2 focused:
   searching when the site asks it to wait.
 - Signing in to the trade site is optional and done on the official page. The app never sees your password and does
   nothing on your account: it only searches for items.
+- Followed Mobalytics build: the app asks Mobalytics itself (only `https://mobalytics.gg`, no sign-in) for the Archetype
+  Planner file of each stage, the same as the site's download button. Each file is checked (data only, at most 20 stages
+  and 2 MB) before it goes to the game's `BuildPlanner` folder. Files that are not the app's are never replaced.
 
 ## Updates
 

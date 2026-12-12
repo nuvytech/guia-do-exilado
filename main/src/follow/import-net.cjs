@@ -44,20 +44,24 @@ async function fetchText(
   {
     hosts,
     accept = '*/*',
+    body = null,
     fetchImpl = globalThis.fetch,
     timeoutMs = TIMEOUT_MS,
     maxBytes = MAX_BYTES,
   } = {},
 ) {
+  // body (JSON text) makes it a POST, which never follows a redirect.
+  const post = typeof body === 'string';
   let target = new URL(url);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     if (target.protocol !== 'https:' || !hostAllowed(target.hostname, hosts)) fail('unsupported');
     let resp;
     try {
       resp = await fetchImpl(target.toString(), {
-        method: 'GET',
+        method: post ? 'POST' : 'GET',
         redirect: 'manual',
-        headers: { 'User-Agent': USER_AGENT, Accept: accept },
+        headers: { 'User-Agent': USER_AGENT, Accept: accept, ...(post ? { 'Content-Type': 'application/json' } : {}) },
+        ...(post ? { body } : {}),
         signal: AbortSignal.timeout(timeoutMs),
       });
     } catch {
@@ -67,7 +71,7 @@ async function fetchText(
     if (!resp.ok) resp.body?.cancel?.().catch(() => undefined);
     if (resp.status >= 300 && resp.status < 400) {
       const loc = resp.headers.get('location');
-      if (!loc) fail('network');
+      if (!loc || post) fail('network');
       target = new URL(loc, target);
       continue;
     }

@@ -133,7 +133,8 @@ export interface FollowBuild {
   name: string;
   className: string;
   ascendancy: string;
-  source: { kind: FollowSourceKind; url: string };
+  // docId: Mobalytics document id (its own planner files come from it).
+  source: { kind: FollowSourceKind; url: string; docId?: string };
   importedAt: number;
   notes: string;
   stages: FollowStage[];

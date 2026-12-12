@@ -114,7 +114,8 @@ function makeBuild(fields) {
     name: String(fields.name || '').trim(),
     className: String(fields.className || ''),
     ascendancy: String(fields.ascendancy || ''),
-    source: { kind: String(fields.sourceKind || 'pob'), url: String(fields.sourceUrl || '') },
+    // docId: the Mobalytics document, for its own planner files (mobalytics-planner.cjs).
+    source: { kind: String(fields.sourceKind || 'pob'), url: String(fields.sourceUrl || ''), ...(fields.sourceDocId ? { docId: String(fields.sourceDocId) } : {}) },
     importedAt: Number(fields.importedAt) || 0,
     notes: String(fields.notes || '').trim(),
     stages: (fields.stages || []).filter(hasContent),

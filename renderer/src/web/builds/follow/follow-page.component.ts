@@ -119,7 +119,14 @@ export class FollowPageComponent {
       const r = res.data;
       if ('error' in r) return this.gameMsg.set({ text: this.i18n.t('follow.planner.err.' + r.error), err: true });
       const gaps = r.missing.passives + r.missing.gems.length;
-      const key = !r.pob2 ? 'follow.planner.donePob' : gaps ? 'follow.planner.doneGaps' : 'follow.planner.done';
+      const key =
+        r.source === 'mobalytics'
+          ? 'follow.planner.doneMobalytics'
+          : !r.pob2
+            ? 'follow.planner.donePob'
+            : gaps
+              ? 'follow.planner.doneGaps'
+              : 'follow.planner.done';
       let text = this.i18n.t(key, { n: r.written, gaps });
       if (r.conflicts) text += ' ' + this.i18n.t('follow.planner.conflicts', { n: r.conflicts });
       this.gameMsg.set({ text, err: r.written === 0 });

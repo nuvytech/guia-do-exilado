@@ -1032,6 +1032,8 @@ export type FollowPlannerResult =
       folder: string;
       missing: { passives: number; gems: string[]; slots: string[]; ascendancy: string };
       pob2: boolean;
+      // mobalytics = the files Mobalytics itself makes for this build (the game's ids); app = the app's own generator.
+      source: 'mobalytics' | 'app';
     };
 
 export interface ExiladoFollowApi {

@@ -6,6 +6,7 @@ const { buildFromPobText, decodePobCode } = require('./import-paste.cjs');
 const { withPobXml, pobXmlOf } = require('./pob-follow.cjs');
 const { isPobXml } = require('../pob/pob-build-data.cjs');
 const { fail } = require('./follow-errors.cjs');
+const { validDocId } = require('./mobalytics-planner.cjs');
 
 const MAX_FIND_DEPTH = 12;
 
@@ -180,6 +181,7 @@ function buildFromMobalyticsDoc(doc, opts = {}) {
     ascendancy: tag(doc, 'ascendancy'),
     sourceKind: 'mobalytics',
     sourceUrl: opts.sourceUrl,
+    sourceDocId: validDocId(doc.id) ? doc.id : '',
     importedAt: opts.importedAt,
     stages: stagesOf(doc),
   });

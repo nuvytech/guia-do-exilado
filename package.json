@@ -40,6 +40,7 @@
     "test:follow": "node --no-warnings scripts/test-follow.mjs",
     "test:follow-import": "node --no-warnings scripts/test-follow-import.mjs",
     "test:build-planner": "node --no-warnings scripts/test-build-planner.mjs",
+    "test:mobalytics-planner": "node --no-warnings scripts/test-mobalytics-planner.mjs",
     "test:worker": "node --no-warnings scripts/test-pob-worker.mjs",
     "test:obs": "node --no-warnings scripts/test-obs-server.mjs",
     "test:runes": "node --no-warnings scripts/test-runes.mjs",

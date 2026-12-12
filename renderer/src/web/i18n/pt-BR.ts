@@ -467,6 +467,7 @@ export const PT_BR: Record<string, string> = {
   'follow.planner.done': '{n} etapa(s) no planejador do jogo. Abra o Planejador de Arquétipo no jogo para escolher.',
   'follow.planner.doneGaps': '{n} etapa(s) no planejador do jogo. {gaps} passiva(s) ou gema(s) ficaram de fora por não termos o código do jogo.',
   'follow.planner.donePob': '{n} etapa(s) no planejador do jogo, só com itens e gemas conhecidas: instale o Path of Building 2 para levar a árvore também.',
+  'follow.planner.doneMobalytics': '{n} etapa(s) no planejador do jogo, com os arquivos do próprio Mobalytics (gemas e passivas com o código do jogo).',
   'follow.planner.conflicts': '{n} etapa(s) não gravada(s): já existe outra build com o mesmo nome.',
   'follow.planner.err.no-build': 'Siga uma build antes.',
   'follow.planner.err.no-game-folder': 'Não achamos a pasta do jogo em Documentos. Escolha a pasta na aba Filtro.',
