@@ -236,10 +236,12 @@ const exampleFile = path.join(exampleDir, example[0].file);
 
 const SAMPLE_KEYS = {
   top: ['author', 'link', 'ascendancy', 'inventory_slots', 'name', 'passives', 'skills'],
-  rare: ['additional_text', 'inventory_id', 'level_interval', 'slot_x', 'slot_y'],
+  // The Mobalytics files (written as they come since 0.8.6-nuvy.7) leave level_interval out of rares, gems and supports.
+  rare: [['additional_text', 'inventory_id', 'level_interval', 'slot_x', 'slot_y'], ['additional_text', 'inventory_id', 'slot_x', 'slot_y']],
   unique: ['inventory_id', 'slot_x', 'slot_y', 'unique_name'],
   passive: [['id'], ['id', 'weapon_set']],
-  skill: [['id', 'level_interval', 'support_skills'], ['id', 'level_interval']],
+  skill: [['id', 'level_interval', 'support_skills'], ['id', 'level_interval'], ['id', 'support_skills'], ['id']],
+  support: [['id', 'level_interval'], ['id']],
 };
 const shapeErrors = (j) => {
   const out = [];
@@ -249,14 +251,14 @@ const shapeErrors = (j) => {
   if (j.name.length > 40) out.push('nome longo');
   for (const s of j.inventory_slots) {
     const keys = JSON.stringify(Object.keys(s));
-    if (keys !== JSON.stringify(SAMPLE_KEYS.rare) && keys !== JSON.stringify(SAMPLE_KEYS.unique)) out.push('item ' + keys);
+    if (!SAMPLE_KEYS.rare.some((k) => JSON.stringify(k) === keys) && keys !== JSON.stringify(SAMPLE_KEYS.unique)) out.push('item ' + keys);
     if (!/^(Weapon[12]|Offhand1|Helm1|BodyArmour1|Gloves1|Boots1|Amulet1|Belt1|Ring[12]|Flask1|Charm1)$/.test(s.inventory_id)) out.push('inventory_id ' + s.inventory_id);
   }
   for (const p of j.passives) if (!SAMPLE_KEYS.passive.some((k) => JSON.stringify(k) === JSON.stringify(Object.keys(p)))) out.push('passiva ' + JSON.stringify(p));
   for (const s of j.skills) {
     if (!SAMPLE_KEYS.skill.some((k) => JSON.stringify(k) === JSON.stringify(Object.keys(s)))) out.push('gema ' + JSON.stringify(Object.keys(s)));
     if (!/^Metadata\/Items\/Gems?\//.test(s.id)) out.push('id de gema ' + s.id);
-    for (const x of s.support_skills || []) if (JSON.stringify(Object.keys(x)) !== '["id","level_interval"]' || !/^Metadata\/Items\/Gems?\//.test(x.id)) out.push('suporte ' + JSON.stringify(x));
+    for (const x of s.support_skills || []) if (!SAMPLE_KEYS.support.some((k) => JSON.stringify(k) === JSON.stringify(Object.keys(x))) || !/^Metadata\/Items\/Gems?\//.test(x.id)) out.push('suporte ' + JSON.stringify(x));
   }
   return out;
 };
@@ -283,7 +285,9 @@ for (const file of realFiles) {
     const j = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^﻿/, ''));
     assert.deepEqual(shapeErrors(j), []);
     assert.equal(bp.plannerFileName(j.name), f);
-    if (realIds) {
+    // Mobalytics files carry the game's own ids, newer than the PoB2 on this machine may know (1.0 ascendancies): only the app's generated files are checked against PoB2.
+    const fromMobalytics = /^https:\/\/mobalytics\.gg\//.test(j.link || '');
+    if (realIds && !fromMobalytics) {
       const known = new Set(realIds.nodes.values());
       const unknown = j.passives.filter((p) => !known.has(p.id)).map((p) => p.id);
       assert.deepEqual(unknown, [], 'passivas que o PoB2 não conhece');
