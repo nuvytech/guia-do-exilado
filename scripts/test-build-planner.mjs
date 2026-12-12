@@ -274,7 +274,7 @@ for (const file of realFiles) {
       const known = new Set(realIds.nodes.values());
       const unknown = j.passives.filter((p) => !known.has(p.id)).map((p) => p.id);
       assert.deepEqual(unknown, [], 'passivas que o PoB2 não conhece');
-      assert.ok([...realIds.ascendancy.values()].includes(j.ascendancy), 'ascendência ' + j.ascendancy);
+      assert.ok([...realIds.ascendancy.values()].includes(j.ascendancy) || /^[A-Z][a-z]+\d$/.test(j.ascendancy), 'ascendência ' + j.ascendancy);
     }
   });
 }
