@@ -202,6 +202,19 @@ test('gravação: arquivo de outro autor fica intacto e a etapa vai com outro no
   assert.ok(!fs.readdirSync(dir).some((f) => f.endsWith('.tmp')));
 });
 
+test('gravação: enviar uma build tira as etapas de outra build do app, e só as do app', () => {
+  const dir = path.join(tmp, 'BuildPlanner-troca');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'Cyclone 1.build'), JSON.stringify({ author: bp.APP_AUTHOR }));
+  fs.writeFileSync(path.join(dir, 'Cyclone 2.build'), JSON.stringify({ author: bp.APP_AUTHOR }));
+  fs.writeFileSync(path.join(dir, 'Do jogador.build'), JSON.stringify({ author: 'Ronarray' }));
+  const entries = bp.buildToPlanner(build, { ids, gemIdByName });
+  // follow-planner passes the whole folder as "previous".
+  const r = writePlannerFiles(dir, entries, fs.readdirSync(dir).filter((f) => f.endsWith('.build')));
+  assert.deepEqual(r.removed.sort(), ['Cyclone 1.build', 'Cyclone 2.build']);
+  assert.deepEqual(fs.readdirSync(dir).sort(), [...r.written, 'Do jogador.build'].sort());
+});
+
 // --- fixture build → example .build, same shape as the real files ---
 const xml = fs.readFileSync(path.join(root, 'scripts/fixtures/follow/pob-zahduk.xml'), 'utf8');
 const fixture = buildFromPobXml(xml, { id: 'zahduk', name: 'Zahduk Stormweaver' });

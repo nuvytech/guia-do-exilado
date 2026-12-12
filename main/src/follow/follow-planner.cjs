@@ -34,6 +34,15 @@ function saveIndex(byBuild) {
   indexStore().write({ version: 1, byBuild: kept });
 }
 
+// The .build names in the folder; writePlannerFiles removes only those with the app's author mark.
+function plannerFilesIn(dir) {
+  try {
+    return require('node:fs').readdirSync(dir).filter((f) => f.endsWith('.build')).slice(0, 500);
+  } catch {
+    return [];
+  }
+}
+
 const errorCode = (err) => (err && (err.code || err.name)) || 'error';
 
 // Mobalytics replies kept for a while: stage skips and level changes write again without asking the site each time.
@@ -104,16 +113,16 @@ async function exportNow(build) {
   const { entries, pob2: hasPob2 } = moba.length ? { entries: moba, pob2: true } : generatedEntries(build);
   if (!entries.length) return { error: 'empty' };
   const byBuild = readIndex();
+  const dir = plannerDir(gameDir);
   let res;
   try {
-    res = writePlannerFiles(plannerDir(gameDir), entries, byBuild[build.id] || []);
+    // Only the followed build stays in the planner: the app's files of every other build go (other people's files never do).
+    res = writePlannerFiles(dir, entries, [...Object.values(byBuild).flat(), ...plannerFilesIn(dir)]);
   } catch (err) {
     dlog('planejador: erro ao gravar', { code: errorCode(err) });
     return { error: 'write-failed' };
   }
-  delete byBuild[build.id];
-  byBuild[build.id] = res.written;
-  saveIndex(byBuild);
+  saveIndex({ [build.id]: res.written });
   const missing = missingSummary(entries);
   dlog('planejador: build enviada', { files: res.written.length, conflicts: res.conflicts.length, removed: res.removed.length, passives: missing.passives, gems: missing.gems.length, pob2: hasPob2, source });
   return { written: res.written.length, files: res.written, conflicts: res.conflicts.length, folder: FOLDER, missing, pob2: hasPob2, source };
