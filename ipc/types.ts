@@ -719,8 +719,12 @@ export interface ExiladoPriceApi {
   ): Promise<
     PriceReply<{
       at: number;
+      /** Units of each currency per Divine Orb (rates.exalted = exalted per divine). */
       rates: Record<string, number>;
+      /** Always 'divine': line values are converted to divine in the main process. */
       primary: string;
+      /** The currency poe.ninja quoted the league in (divine, exalted, chaos). */
+      sourcePrimary?: string;
       lines: Record<
         string,
         {

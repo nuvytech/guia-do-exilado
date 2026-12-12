@@ -32,6 +32,7 @@ const UPGRADE_MAX_ATTEMPTS = 8;
 const NINJA_TYPES = new Set(['Currency', 'Fragments', 'Abyss', 'UncutGems', 'LineageSupportGems', 'Essences', 'SoulCores', 'Idols', 'Runes', 'Ritual', 'Expedition', 'Delirium', 'Breach']);
 
 const { tr } = require('../app/lang.cjs');
+const { normalizeNinja } = require('./ninja-prices.cjs');
 
 class TradeError extends Error {
   constructor(message, extra = {}) {
@@ -438,27 +439,8 @@ class TradeClient {
   async fetchPrices(league, type) {
     // Always revalidated: our memory is the cache, so `at` is the real time of the prices.
     const j = await this.http(`${NINJA}/poe2/api/economy/exchange/current/overview?league=${encodeURIComponent(league)}&type=${encodeURIComponent(type)}`, { fresh: true });
-    const names = new Map((j.items || []).map((i) => [i.id, i]));
-    const lines = {};
-    for (const l of j.lines || []) {
-      const it = names.get(l.id);
-      lines[l.id] = {
-        name: it?.name || l.id,
-        value: l.primaryValue,
-        change: l.sparkline?.totalChange ?? null,
-        volume: l.volumePrimaryValue ?? null,
-        detailsId: it?.detailsId || '',
-        image: it?.image || '',
-        spark: Array.isArray(l.sparkline?.data) ? l.sparkline.data : [],
-      };
-    }
-    // Divine has no line of its own: it enters with value 1.
-    const primary = j.core?.primary || 'divine';
-    const pit = names.get(primary);
-    if (pit && !lines[primary]) lines[primary] = { name: pit.name, value: 1, change: null, volume: null, detailsId: pit.detailsId || '', image: pit.image || '', spark: [] };
-    const unpriced = {};
-    for (const [id, it] of names) if (!lines[id]) unpriced[id] = { name: it.name || id, image: it.image || '' };
-    return { rates: j.core?.rates || {}, primary, lines, unpriced, at: Date.now() };
+    // Normalized to divine whatever currency the league is quoted in (see ninja-prices.cjs).
+    return { ...normalizeNinja(j), at: Date.now() };
   }
 
   _entryWeight(entry) {
