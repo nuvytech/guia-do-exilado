@@ -88,6 +88,13 @@ function onEscHotkey() {
       if (opened) return;
       if (macroMenu.isMacroOpen()) macroMenu.closeMacroMenu();
       else if (regexMenu.isRegexOpen()) regexMenu.closeRegexMenu();
+      // --- slot: tree ---
+      else if (treeWindow.cancelTreeAlign()) dlog('esc: alinhamento da árvore cancelado');
+      // Opened with the game's tree key: the game gets the Esc too and closes its tree.
+      else if (treeWindow.closeTreeWithGame()) {
+        closeKeyOverlays();
+        passEscToGame();
+      }
       // A pinned overlay ignores the quick Esc.
       else if (closeKeyOverlays()) return;
       else if (itemWindow.isItemVisible()) {

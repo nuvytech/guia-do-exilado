@@ -147,13 +147,13 @@ function browserFallback(): ExiladoBridge {
     // Browser test: #/tree?demo=1.
     tree: {
       onShow: (cb) => {
-        const fire = () => cb({ zoom: 1, gameHeight: window.innerHeight });
+        const fire = () => cb({ zoom: 1, gameHeight: window.innerHeight, gameWidth: window.innerWidth });
         const t = setTimeout(fire, 0);
         window.addEventListener('resize', fire);
         return () => (clearTimeout(t), window.removeEventListener('resize', fire));
       },
       onKey: (cb) => {
-        const keys: Record<string, import('../../../../ipc/types').TreeKey> = { q: 'prev', e: 'next', '=': 'zoomIn', '+': 'zoomIn', '-': 'zoomOut', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+        const keys: Record<string, import('../../../../ipc/types').TreeKey> = { q: 'prev', e: 'next', '=': 'zoomIn', '+': 'zoomIn', '-': 'zoomOut', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Escape: 'cancel' };
         const fn = (ev: KeyboardEvent) => {
           const k = keys[ev.key.length === 1 ? ev.key.toLowerCase() : ev.key];
           if (k) cb(ev.shiftKey && /^(up|down|left|right)$/.test(k) ? (`${k}Fast` as import('../../../../ipc/types').TreeKey) : k);
@@ -164,6 +164,7 @@ function browserFallback(): ExiladoBridge {
       onPan: () => () => {},
       setRects: () => {},
       saveView: () => {},
+      setCapture: () => {},
       close: () => {},
       resetPosition: () => {},
     },

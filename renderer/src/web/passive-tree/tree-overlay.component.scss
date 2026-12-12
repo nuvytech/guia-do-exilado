@@ -219,6 +219,51 @@
   }
 }
 
+// Nearly clear: a fully clear pixel could let the click through to the game.
+.align-catch {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  cursor: crosshair;
+  background: rgba(0, 0, 0, 0.01);
+}
+
+// Same colour as the ring in tree-paint.ts.
+.align-btn {
+  height: 22px;
+  padding: 0 10px;
+  border: 1px solid rgba(92, 225, 255, 0.45);
+  border-radius: 999px;
+  background: rgba(92, 225, 255, 0.1);
+  color: #c8f4ff;
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  &:hover {
+    color: #fff;
+    border-color: #5ce1ff;
+  }
+  &.on {
+    color: #06222a;
+    background: #5ce1ff;
+    border-color: #5ce1ff;
+  }
+}
+
+.align-msg {
+  border-top-color: rgba(92, 225, 255, 0.45);
+  .step {
+    margin-right: 6px;
+    color: #5ce1ff;
+    font-weight: 600;
+  }
+  .esc {
+    margin-left: 6px;
+    color: var(--muted);
+    font-size: var(--fs-sm);
+  }
+}
+
 .msg {
   margin: 0;
   padding: 6px 10px 8px;

@@ -914,12 +914,15 @@ export interface ExiladoGemsApi {
 }
 
 // --- slot: tree --- (passive tree overlay, #/tree)
+// gameWidth/gameHeight = the game window's inside in DIP.
 export interface TreeShow {
   zoom: number;
   gameHeight: number;
+  gameWidth: number;
 }
 
-export type TreeKey = 'prev' | 'next' | 'zoomIn' | 'zoomOut' | 'up' | 'down' | 'left' | 'right' | 'upFast' | 'downFast' | 'leftFast' | 'rightFast';
+// cancel = Esc during the two-click alignment.
+export type TreeKey = 'prev' | 'next' | 'zoomIn' | 'zoomOut' | 'up' | 'down' | 'left' | 'right' | 'upFast' | 'downFast' | 'leftFast' | 'rightFast' | 'cancel';
 
 // Class start offset from the game centre in DIP.
 export interface TreeViewPatch {
@@ -928,6 +931,8 @@ export interface TreeViewPatch {
   opacity?: number;
   follow?: boolean;
   pinned?: boolean;
+  // Two-click alignment for one game window size (key "WxH" in DIP); view null = forget it.
+  align?: { key: string; view: { pos: { x: number; y: number }; scale: number } | null };
 }
 
 // dx/dy in DIP; end = the drag is over (save the place).
@@ -945,6 +950,8 @@ export interface ExiladoTreeApi {
   // Page px: the mouse is released only over them; every other click goes to the game.
   setRects(rects: { x: number; y: number; w: number; h: number }[]): void;
   saveView(v: TreeViewPatch): void;
+  // On: the whole window takes the mouse (the alignment clicks never reach the game) and Esc cancels instead of closing.
+  setCapture(on: boolean): void;
   close(): void;
   resetPosition(): void;
 }

@@ -11,8 +11,18 @@ import { ascendancyInNodes, ascendancyStartOf, buildScene, type Scene } from './
 import { paintScene, type Viewport } from './tree-paint';
 import { TREE_OPACITY_DEFAULT, TREE_OPACITY_MIN } from './tree-settings';
 import { demoSpecs, demoTree, fetchDemoTree } from './tree-demo';
+import { nodePosition } from './tree-geometry';
+import { autoView, pickReference, sizeKey, unitDip, viewFromPairs, type AlignView, type GameSize } from './tree-align';
 
 type Point = { x: number; y: number };
+
+// Two-click alignment: 1 = class start, 2 = the reference notable; first = the first click (DIP from the game centre).
+interface AlignStep {
+  step: 1 | 2;
+  ref: number;
+  first: Point | null;
+  failed: boolean;
+}
 
 const SCALE_MIN = 0.3;
 const SCALE_MAX = 4;
@@ -46,7 +56,7 @@ function messageKey(code: string | undefined): string | null {
   return null;
 }
 
-// Every click passes through except on the toolbar; the player lines it up by hand. Nothing is read from the screen.
+// Every click passes through except on the toolbar (and, while aligning, the whole window). Nothing is read from the screen.
 @Component({
   selector: 'app-tree-overlay',
   imports: [TPipe],
@@ -78,7 +88,10 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
   protected readonly dots = [[2, 2], [6, 2], [10, 2], [2, 6], [6, 6], [10, 6], [2, 10], [6, 10], [10, 10]];
   private readonly demo = !bridge.isElectron && new URLSearchParams(location.hash.split('?')[1] ?? '').get('demo') === '1';
 
-  private readonly show = signal<TreeShow>({ zoom: 1, gameHeight: 1080 });
+  private readonly show = signal<TreeShow>({ zoom: 1, gameHeight: 1080, gameWidth: 1920 });
+  protected readonly align = signal<AlignStep | null>(null);
+  // This window size has a two-click alignment saved.
+  protected readonly aligned = signal(false);
   private readonly size = signal({ w: window.innerWidth, h: window.innerHeight });
   protected readonly specs = signal<PobTreeSpec[]>([]);
   protected readonly index = signal(0);
@@ -169,6 +182,28 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
 
   protected readonly scalePct = computed(() => Math.round(this.scale() * 100));
 
+  private readonly classStart = computed(() => {
+    const t = this.tree();
+    const s = this.spec();
+    return t && s ? (classOf(t.classes, s.classId)?.startNode ?? null) : null;
+  });
+
+  // Ring drawn around the spot to click while aligning (tree units).
+  private readonly mark = computed<Point | null>(() => {
+    const a = this.align();
+    const t = this.tree();
+    if (!a || !t) return null;
+    const id = a.step === 1 ? this.classStart() : a.ref;
+    return id != null ? nodePosition(t, t.nodes[String(id)]) : null;
+  });
+
+  protected readonly alignText = computed(() => {
+    const a = this.align();
+    if (!a) return '';
+    if (a.step === 1) return this.i18n.t(a.failed ? 'treeov.alignRetry' : 'treeov.alignStart');
+    return this.i18n.t('treeov.alignRef', { name: this.tree()?.nodes[String(a.ref)]?.name ?? '?' });
+  });
+
   constructor() {
     document.body.classList.add('hud-mode');
     this.data.load().catch(() => undefined);
@@ -185,7 +220,8 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
     effect(() => {
       const vp = this.viewport();
       const sc = this.scene();
-      untracked(() => this.queuePaint(sc, vp));
+      const mark = this.mark();
+      untracked(() => this.queuePaint(sc, vp, mark));
     });
     effect(() => {
       const on = this.obs.recording();
@@ -201,13 +237,15 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
     return {
       width: w,
       height: h,
-      // game height / 10000 screen px per tree unit, times the zoom, in page px.
-      unit: ((show.gameHeight / 10000) * this.scale()) / show.zoom,
+      // DIP per tree unit (tree-align.ts), in page px.
+      unit: unitDip(this.game(), this.scale()) / show.zoom,
       x: w / 2 + off.x / show.zoom,
       y: h / 2 + off.y / show.zoom,
       dpr: window.devicePixelRatio || 1,
     };
   });
+
+  private readonly game = computed<GameSize>(() => ({ w: this.show().gameWidth, h: this.show().gameHeight }));
 
   ngAfterViewInit(): void {
     this.ro = new ResizeObserver(() => this.sendRects());
@@ -233,11 +271,83 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
   private onShow(s: TreeShow): void {
     const zoom = Number(s?.zoom) > 0 ? Number(s.zoom) : 1;
     const gameHeight = Number(s?.gameHeight) > 0 ? Number(s.gameHeight) : window.innerHeight;
-    this.show.set({ zoom, gameHeight });
+    const gameWidth = Number(s?.gameWidth) > 0 ? Number(s.gameWidth) : window.innerWidth;
+    const resized = gameHeight !== this.show().gameHeight || gameWidth !== this.show().gameWidth;
+    this.show.set({ zoom, gameHeight, gameWidth });
     this.onResize();
     this.adoptConfig(this.cfg.config().tree, true);
-    this.help.set(this.cfg.config().tree?.pos == null);
+    // Each opening (or a new window size) starts where the game shows its tree: the saved alignment, else the automatic place.
+    if (!this.align() || resized) {
+      this.endAlign();
+      this.applyView(this.savedView() ?? autoView(this.game()));
+    }
+    this.aligned.set(!!this.savedView());
+    this.help.set(!this.aligned());
     void this.load();
+  }
+
+  private savedView(): AlignView | null {
+    const v = this.cfg.config().tree?.align?.[sizeKey(this.game())];
+    return v && v.pos && Number(v.scale) > 0 ? { pos: { x: Number(v.pos.x) || 0, y: Number(v.pos.y) || 0 }, scale: Number(v.scale) } : null;
+  }
+
+  private applyView(v: AlignView): void {
+    this.pos.set({ x: v.pos.x, y: v.pos.y });
+    this.scale.set(Math.max(SCALE_MIN, Math.min(SCALE_MAX, v.scale)));
+    this.ascPos.set({ x: 0, y: 0 });
+    this.localViewAt = Date.now();
+  }
+
+  // Two clicks on the game's tree (the overlay takes them, nothing reaches the game): class start, then a far notable.
+  protected startAlign(failed = false): void {
+    const t = this.tree();
+    const start = this.classStart();
+    const origin = t && start != null ? nodePosition(t, t.nodes[String(start)]) : null;
+    if (!t || !origin) return;
+    this.ascView.set(false);
+    const ref = pickReference(t, origin, { pos: this.pos() ?? { x: 0, y: 0 }, scale: this.scale() }, this.game());
+    if (ref == null) return;
+    this.align.set({ step: 1, ref, first: null, failed });
+    this.help.set(false);
+    bridge.tree.setCapture(true);
+  }
+
+  protected cancelAlign(): void {
+    if (this.align()) this.endAlign();
+  }
+
+  private endAlign(): void {
+    if (this.align()) bridge.tree.setCapture(false);
+    this.align.set(null);
+  }
+
+  // Back to the automatic place for this window size.
+  protected resetAlign(): void {
+    this.endAlign();
+    const v = autoView(this.game());
+    this.applyView(v);
+    this.aligned.set(false);
+    bridge.tree.saveView({ pos: v.pos, scale: v.scale, align: { key: sizeKey(this.game()), view: null } });
+  }
+
+  protected alignClick(ev: PointerEvent): void {
+    const a = this.align();
+    if (!a || ev.button !== 0) return;
+    ev.preventDefault();
+    const z = this.show().zoom;
+    const { w, h } = this.size();
+    const at = { x: (ev.clientX - w / 2) * z, y: (ev.clientY - h / 2) * z };
+    if (a.step === 1) return this.align.set({ ...a, step: 2, first: at, failed: false });
+    const t = this.tree();
+    const start = this.classStart();
+    const origin = t && start != null ? nodePosition(t, t.nodes[String(start)]) : null;
+    const refPos = t ? nodePosition(t, t.nodes[String(a.ref)]) : null;
+    const view = origin && refPos && a.first ? viewFromPairs(this.game(), origin, { tree: origin, screen: a.first }, { tree: refPos, screen: at }, SCALE_MIN, SCALE_MAX) : null;
+    this.endAlign();
+    if (!view) return this.startAlign(true);
+    this.applyView(view);
+    this.aligned.set(true);
+    bridge.tree.saveView({ pos: view.pos, scale: view.scale, align: { key: sizeKey(this.game()), view } });
   }
 
   private adoptConfig(t: { pos?: Point | null; scale?: number; opacity?: number; follow?: boolean; pinned?: boolean } | undefined, all: boolean): void {
@@ -309,6 +419,7 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
   }
 
   private onKey(k: TreeKey): void {
+    if (k === 'cancel') return this.cancelAlign();
     if (k === 'prev' || k === 'next') return this.step(k === 'prev' ? -1 : 1);
     if (k === 'zoomIn' || k === 'zoomOut') return this.zoom(k === 'zoomIn' ? 1 : -1);
     const d = ARROWS[k];
@@ -330,6 +441,8 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
   }
 
   protected toggleAsc(): void {
+    // The alignment is made on the main tree.
+    this.endAlign();
     this.ascView.update((v) => !v);
   }
 
@@ -405,11 +518,11 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
     this.setOffset(this.currentOffset(), true);
   }
 
-  private queuePaint(sc: Scene | null, vp: Viewport): void {
+  private queuePaint(sc: Scene | null, vp: Viewport, mark: Point | null): void {
     cancelAnimationFrame(this.raf);
     this.raf = requestAnimationFrame(() => {
       const cv = this.canvas().nativeElement;
-      paintScene(cv, sc, vp);
+      paintScene(cv, sc, vp, mark);
       this.queueObsFrame();
     });
   }

@@ -139,6 +139,7 @@ contextBridge.exposeInMainWorld('exilado', {
     onPan: on('tree:pan'),
     setRects: (rects) => ipcRenderer.send('tree:rects', rects),
     saveView: (v) => ipcRenderer.send('tree:view', v),
+    setCapture: (on) => ipcRenderer.send('tree:capture', on === true),
     close: () => ipcRenderer.send('tree:close'),
     resetPosition: () => ipcRenderer.send('tree:reset-position'),
   },

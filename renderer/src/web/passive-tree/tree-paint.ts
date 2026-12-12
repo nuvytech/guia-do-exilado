@@ -126,7 +126,32 @@ function paintNodes(ctx: CanvasRenderingContext2D, scene: Scene, k: number): voi
   }
 }
 
-export function paintScene(canvas: HTMLCanvasElement, scene: Scene | null, vp: Viewport): void {
+// Same colour as .align-btn in tree-overlay.component.scss.
+const MARK_COLOR = '#5ce1ff';
+// page px
+const MARK_RADIUS_PX = 22;
+const MARK_LINE_PX = 3;
+
+// Where to click while aligning: a ring with a cross, on top of everything (tree units).
+function paintMark(ctx: CanvasRenderingContext2D, m: { x: number; y: number }, k: number): void {
+  const r = MARK_RADIUS_PX / k;
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.arc(m.x, m.y, r, 0, Math.PI * 2);
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    ctx.moveTo(m.x + dx * r * 0.5, m.y + dy * r * 0.5);
+    ctx.lineTo(m.x + dx * r * 1.6, m.y + dy * r * 1.6);
+  }
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = (MARK_LINE_PX + 2) / k;
+  ctx.stroke();
+  ctx.strokeStyle = MARK_COLOR;
+  ctx.lineWidth = MARK_LINE_PX / k;
+  ctx.stroke();
+}
+
+// mark = where to click while aligning (tree units).
+export function paintScene(canvas: HTMLCanvasElement, scene: Scene | null, vp: Viewport, mark: { x: number; y: number } | null = null): void {
   const w = Math.max(1, Math.round(vp.width * vp.dpr));
   const h = Math.max(1, Math.round(vp.height * vp.dpr));
   if (canvas.width !== w) canvas.width = w;
@@ -142,4 +167,5 @@ export function paintScene(canvas: HTMLCanvasElement, scene: Scene | null, vp: V
   ctx.lineJoin = 'round';
   paintEdges(ctx, scene, vp);
   paintNodes(ctx, scene, k);
+  if (mark) paintMark(ctx, mark, k);
 }

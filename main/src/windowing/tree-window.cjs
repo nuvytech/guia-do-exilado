@@ -12,8 +12,8 @@ const overlays = require('./overlays.cjs');
 const overlayExclusive = require('./overlay-exclusive.cjs');
 const { PAN_IDLE, panStep } = require('./tree-pan.cjs');
 
-// away: pinned tree hidden while the game is not in front.
-const treeState = { visible: false, away: false, booting: false, rects: [], hit: false, hitTimer: null, saveTimer: null, lastGame: '', boundsAt: 0, stopKeys: null, pan: PAN_IDLE };
+// away: pinned tree hidden while the game is not in front; capture: the two-click alignment takes every click; withGame: opened by the game's own tree key.
+const treeState = { visible: false, away: false, booting: false, rects: [], hit: false, hitTimer: null, saveTimer: null, lastGame: '', boundsAt: 0, stopKeys: null, pan: PAN_IDLE, capture: false, withGame: false, stopGameKey: null };
 
 const NUMPAD_ZOOM = { zoomInNum: 0x6b, zoomOutNum: 0x6d };
 const PAN_ACTIONS = new Set(['up', 'down', 'left', 'right']);
@@ -54,6 +54,9 @@ const SCALE_MIN = 0.3;
 const SCALE_MAX = 4;
 const OPACITY_MIN = 0.3;
 const MAX_OFFSET = 20000;
+const MAX_ALIGNS = 12;
+// "WxH" of the game window in DIP.
+const ALIGN_KEY = /^\d{2,5}x\d{2,5}$/;
 
 function createTreeWindow() {
   shared.treeWin = new BrowserWindow({
@@ -92,7 +95,8 @@ function treeBounds() {
 
 function showPayload() {
   const win = shared.treeWin;
-  return { zoom: win.webContents.getZoomFactor(), gameHeight: win.getBounds().height };
+  const b = win.getBounds();
+  return { zoom: win.webContents.getZoomFactor(), gameHeight: b.height, gameWidth: b.width };
 }
 
 function treeKeysActive() {
@@ -124,7 +128,7 @@ function fitToGame(force) {
   return true;
 }
 
-async function openTree() {
+async function openTree(withGame = false) {
   if (treeState.booting) return dlog('árvore: tecla ignorada', { motivo: 'abrindo' });
   if (!foregroundInfo().poeFocused) return dlog('árvore: tecla ignorada', { motivo: 'jogo sem foco' });
   if (!shared.treeWin || !shared.treeWin.__ready) {
@@ -147,6 +151,8 @@ async function openTree() {
   overlays.send(shared.treeWin, 'tree:show', showPayload());
   shared.treeWin.showInactive();
   treeState.visible = true;
+  treeState.withGame = withGame;
+  treeState.capture = false;
   // A press already held when the tree opens never pans.
   treeState.pan = { ...PAN_IDLE, down: isKeyDown(VK_LBUTTON) || isKeyDown(VK_RBUTTON) };
   startTreeKeys();
@@ -158,6 +164,8 @@ function closeTree() {
   if (!treeState.visible) return;
   treeState.visible = false;
   treeState.away = false;
+  treeState.withGame = false;
+  treeState.capture = false;
   stopTreeKeys();
   stopHitTest();
   endPan();
@@ -197,6 +205,72 @@ function setTreeGameFocus(focused) {
 function toggleTree() {
   if (treeState.visible) return closeTree();
   openTree().catch((err) => dlog('árvore: erro', { msg: err.message }));
+}
+
+// The game's own tree key (P by default) is only watched, never registered: the game still gets it and opens/closes its tree.
+function gameKeyActive() {
+  return !!shared.hotkeysActive && !!shared.lastFg?.poeFocused && !isKeyDown(VK_CONTROL) && !isKeyDown(VK_ALT);
+}
+
+function onGameTreeKey() {
+  if (treeState.visible) {
+    // Pinned or not: the game's tree just closed.
+    dlog('árvore: fechada pela tecla do jogo');
+    return closeTree();
+  }
+  if (treeState.booting || !foregroundInfo().poeFocused) return;
+  openTree(true).catch((err) => dlog('árvore: erro', { msg: err.message }));
+}
+
+// Called by registerHotkeys: follows the tree switch, the withGame option and the key.
+function startGameTreeKey() {
+  stopGameTreeKey();
+  const cfg = shared.config || {};
+  const key = cfg.hotkeys?.gameTree ?? 'P';
+  if (!shared.hotkeysActive || cfg.tree?.enabled === false || cfg.tree?.withGame === false || !key) return;
+  // The app's tree hotkey on the same key is a global shortcut (the game would not get it): that one wins.
+  if (String(cfg.hotkeys?.passiveTree || '').toLowerCase() === String(key).toLowerCase()) return dlog('árvore: tecla do jogo igual ao atalho da árvore', { key });
+  const keys = overlayExclusive.overlayKeys({ gameTree: key });
+  if (!keys.gameTree) return dlog('árvore: tecla do jogo desconhecida', { key });
+  treeState.stopGameKey = overlayExclusive.watchKeyPresses(keys, gameKeyActive, onGameTreeKey);
+}
+
+function stopGameTreeKey() {
+  treeState.stopGameKey?.();
+  treeState.stopGameKey = null;
+}
+
+// Esc during the alignment cancels it (true = the Esc was used).
+function cancelTreeAlign() {
+  if (!treeState.visible || !treeState.capture) return false;
+  setCapture(false);
+  overlays.send(shared.treeWin, 'tree:key', 'cancel');
+  return true;
+}
+
+// Esc with the tree opened by the game key closes it, pinned or not; the caller passes the Esc on so the game closes its tree too.
+function closeTreeWithGame() {
+  if (!treeState.visible || !treeState.withGame) return false;
+  closeTree();
+  return true;
+}
+
+function setCapture(on) {
+  const want = !!on && treeState.visible;
+  if (want === treeState.capture) return;
+  treeState.capture = want;
+  const win = shared.treeWin;
+  if (!win || win.isDestroyed()) return;
+  if (want) {
+    endPan();
+    treeState.hit = true;
+    win.setIgnoreMouseEvents(false);
+  } else {
+    // The click that ended the alignment is not a drag of the game's tree.
+    treeState.pan = { ...PAN_IDLE, down: isKeyDown(VK_LBUTTON) || isKeyDown(VK_RBUTTON) };
+    treeState.hit = false;
+    win.setIgnoreMouseEvents(true);
+  }
 }
 
 function isTreeOpen() {
@@ -257,6 +331,14 @@ function hitTick() {
   const win = shared.treeWin;
   if (!win || win.isDestroyed() || !win.isVisible()) return HIT_FAR_MS;
   followGame();
+  // Two-click alignment: the window keeps the mouse everywhere and nothing pans.
+  if (treeState.capture) {
+    if (!treeState.hit) {
+      treeState.hit = true;
+      win.setIgnoreMouseEvents(false);
+    }
+    return HIT_NEAR_MS;
+  }
   const p = screen.getCursorScreenPoint();
   const b = win.getBounds();
   // The zoom the page really has (rectangles are in its CSS px).
@@ -295,6 +377,20 @@ function cleanView(v, cur) {
   if (v.opacity !== undefined) out.opacity = clampNumber(v.opacity, OPACITY_MIN, 1, 0.8);
   if (v.follow !== undefined) out.follow = v.follow !== false;
   if (v.pinned !== undefined) out.pinned = v.pinned === true;
+  if (v.align && typeof v.align === 'object' && ALIGN_KEY.test(String(v.align.key))) {
+    const all = { ...(cur.align && typeof cur.align === 'object' ? cur.align : {}) };
+    const key = String(v.align.key);
+    delete all[key];
+    const view = v.align.view;
+    if (view && typeof view === 'object' && view.pos && typeof view.pos === 'object') {
+      all[key] = {
+        pos: { x: clampNumber(view.pos.x, -MAX_OFFSET, MAX_OFFSET, 0), y: clampNumber(view.pos.y, -MAX_OFFSET, MAX_OFFSET, 0) },
+        scale: clampNumber(view.scale, SCALE_MIN, SCALE_MAX, 1),
+      };
+    }
+    // Newest last: past MAX_ALIGNS the oldest window size goes.
+    out.align = Object.fromEntries(Object.entries(all).slice(-MAX_ALIGNS));
+  }
   return out;
 }
 
@@ -310,6 +406,7 @@ function scheduleSave() {
 
 function registerTreeIpc() {
   ipcMain.on('tree:close', () => closeTree());
+  ipcMain.on('tree:capture', (_e, on) => setCapture(on === true));
   ipcMain.on('tree:rects', (_e, rects) => {
     treeState.rects = (Array.isArray(rects) ? rects : [])
       .slice(0, MAX_RECTS)
@@ -320,7 +417,7 @@ function registerTreeIpc() {
     scheduleSave();
   });
   ipcMain.on('tree:reset-position', () => {
-    shared.config.tree = { ...(shared.config.tree || { enabled: true }), pos: null, scale: 1 };
+    shared.config.tree = { ...(shared.config.tree || { enabled: true }), pos: null, scale: 1, align: {} };
     if (treeState.saveTimer) clearTimeout(treeState.saveTimer);
     treeState.saveTimer = null;
     shared.configStore.write(shared.config);
@@ -336,4 +433,4 @@ function resizeTreeWindow() {
 
 overlayExclusive.registerOverlay('tree', { isOpen: isTreeOpen, close: closeTree, isPinned: isTreePinned });
 
-Object.assign(exports, { toggleTree, closeTree, isTreeOpen, setTreeGameFocus, resizeTreeWindow, registerTreeIpc });
+Object.assign(exports, { toggleTree, closeTree, isTreeOpen, setTreeGameFocus, resizeTreeWindow, registerTreeIpc, startGameTreeKey, stopGameTreeKey, cancelTreeAlign, closeTreeWithGame });

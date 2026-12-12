@@ -69,6 +69,8 @@ function registerHotkeys() {
 
   // --- slot: tree ---
   if (!overlayExclusive.isPinned('tree') || shared.config?.tree?.enabled === false) treeWindow.closeTree();
+  // Watched, not registered (stops by itself when the hotkeys are off).
+  treeWindow.startGameTreeKey();
 
   // --- slot: stash ---
   stashWindow.hideStash();

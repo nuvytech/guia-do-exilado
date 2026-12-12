@@ -207,6 +207,8 @@ export interface AppConfig {
     treeDown: string;
     treeLeft: string;
     treeRight: string;
+    // The game's own passive tree key: only watched (never registered), so the game still gets it.
+    gameTree: string;
   };
   // pos/pinned are changed only by the main process; turns: "<area> <drawing>" -> quarter turns 0-3 and flip.
   layouts: { enabled: boolean; pos?: { x: number; y: number } | null; pinned?: boolean; turns?: Record<string, { r: number; f: boolean }> };
@@ -219,8 +221,19 @@ export interface AppConfig {
   gems: { enabled: boolean; pos?: { x: number; y: number } | null; pinned?: boolean };
 
   // --- slot: tree ---
-  // pos = class start offset from the game window centre in DIP; scale 1 = game height / 10000 px per tree unit.
-  tree: { enabled: boolean; pos?: { x: number; y: number } | null; scale?: number; opacity?: number; follow?: boolean; pinned?: boolean };
+  // pos = class start offset from the game window centre in DIP; scale 1 = game height × GAME_TREE.unitPerHeight DIP per tree unit (tree-align.ts).
+  // align = two-click alignment per game window size ("WxH" in DIP), used each time the tree opens (else the automatic place);
+  // withGame = also open/close with the game's own tree key (hotkeys.gameTree), only watched.
+  tree: {
+    enabled: boolean;
+    pos?: { x: number; y: number } | null;
+    scale?: number;
+    opacity?: number;
+    follow?: boolean;
+    pinned?: boolean;
+    align?: Record<string, { pos: { x: number; y: number }; scale: number }>;
+    withGame?: boolean;
+  };
 
   // --- slot: stash ---
   // min is in price.coreCurrency; offsets in game pixels; folders = tabs inside a stash folder (the game draws them lower).

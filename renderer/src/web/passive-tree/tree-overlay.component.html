@@ -3,6 +3,11 @@
   <!-- Always present: OBS replays a changed src reliably, an added node not always. -->
   <img class="tree-canvas obs-frame" [attr.src]="obsFrame() || null" [style.opacity]="opacity()" alt="" aria-hidden="true" />
 
+  @if (align()) {
+    <!-- Takes every click while aligning, so none reaches the game (the main process lets the window keep the mouse). -->
+    <div class="align-catch" (pointerdown)="alignClick($event)" (contextmenu)="$event.preventDefault()"></div>
+  }
+
   <div #tb class="tb card" [class.dragging]="dragging()">
     <div class="head">
       <button
@@ -67,6 +72,13 @@
           }
         </svg>
       </button>
+      <span class="sep" aria-hidden="true"></span>
+      <button class="align-btn" [class.on]="!!align()" [attr.aria-pressed]="!!align()" [title]="(align() ? 'treeov.alignCancel' : 'treeov.alignTitle') | t" (click)="align() ? cancelAlign() : startAlign()">
+        {{ 'treeov.align' | t }}
+      </button>
+      @if (aligned() && !align()) {
+        <button class="close" [title]="'treeov.alignReset' | t" [attr.aria-label]="'treeov.alignReset' | t" (click)="resetAlign()">↺</button>
+      }
       <button class="close help" [class.on]="help()" [attr.aria-pressed]="help()" [title]="'treeov.help' | t" [attr.aria-label]="'treeov.help' | t" (click)="toggleHelp()">?</button>
       <button class="close pin" [class.on]="pinned()" [attr.aria-pressed]="pinned()" [title]="(pinned() ? 'ov.unpin' : 'ov.pin') | t" [attr.aria-label]="'ov.pin' | t" (click)="togglePin()">
         <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M9.5 1.5l5 5-1.4 1.4-1-.3-2.6 2.6.3 2.2-1.2 1.2-2.7-2.7L2 14.2 1.8 14l3.3-3.4L2.4 7.9l1.2-1.2 2.2.3 2.6-2.6-.3-1z" fill="currentColor" /></svg>
@@ -87,6 +99,13 @@
         <span class="hint">{{ 'treeov.hint' | t: keys() }}</span>
       }
     </div>
+    @if (align(); as a) {
+      <p class="msg align-msg" role="status" aria-live="polite">
+        <span class="step">{{ 'treeov.alignStep' | t: { n: a.step } }}</span>
+        {{ alignText() }}
+        <span class="esc">{{ 'treeov.alignEsc' | t }}</span>
+      </p>
+    }
     @if (message()) {
       <p class="msg">{{ message() }}</p>
     }

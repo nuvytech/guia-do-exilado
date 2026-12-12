@@ -10,6 +10,7 @@ registerHooks({
 const geo = await import('../renderer/src/web/passive-tree/tree-geometry.ts');
 const diffMod = await import('../renderer/src/web/passive-tree/tree-diff.ts');
 const sceneMod = await import('../renderer/src/web/passive-tree/tree-scene.ts');
+const alignMod = await import('../renderer/src/web/passive-tree/tree-align.ts');
 
 const root = path.resolve(import.meta.dirname, '..');
 const require = createRequire(import.meta.url);
@@ -111,6 +112,67 @@ same(sc.origin, { x: 1000, y: 2000 }, 'origem no início da classe');
 const asc = sceneMod.buildScene(toy, diffMod.diffSpecs([2, 6], [2]), 'Pathfinder', sceneMod.ascendancyStartOf(toy, 'Pathfinder'));
 same(asc.nodes.map((n) => `${n.id}:${n.state}`), ['6:added'], 'vista da ascensão só com a ascensão');
 same(sceneMod.buildScene(toy, diffMod.diffSpecs([2, 6], []), null, null).nodes.map((n) => n.id), [2], 'ascensão fora da árvore principal');
+{
+  // Two-click alignment and the automatic place (tree-align.ts).
+  const game = { w: 1920, h: 1080 };
+  const k1 = alignMod.unitDip(game, 1);
+  near(k1, 1080 * alignMod.GAME_TREE.unitPerHeight, 'escala 1 = altura × constante do jogo');
+  same(alignMod.sizeKey({ w: 1919.6, h: 1080.2 }), '1920x1080', 'chave do tamanho da janela');
+  const auto = alignMod.autoView(game);
+  same(auto.scale, 1, 'automático: zoom padrão');
+  same(auto.pos, { x: Math.round(alignMod.GAME_TREE.centerX * 1920), y: Math.round(alignMod.GAME_TREE.centerY * 1080) }, 'automático: início da classe no centro combinado');
+  const origin = { x: 1000, y: 2000 };
+  same(alignMod.toScreen(auto, game, origin, origin), auto.pos, 'início da classe cai no lugar do automático');
+  const far = alignMod.toScreen({ pos: { x: 10, y: -20 }, scale: 2 }, game, origin, { x: 1100, y: 1900 });
+  near(far.x, 10 + 100 * k1 * 2, 'toScreen x');
+  near(far.y, -20 - 100 * k1 * 2, 'toScreen y');
+
+  // Known transform: screen = s·tree + t; two exact clicks give it back.
+  const s = 0.07;
+  const t = { x: -40, y: 25 };
+  const at = (p) => ({ x: s * p.x + t.x, y: s * p.y + t.y });
+  const ref = { x: 4000, y: -500 };
+  const fit = alignMod.solveTwoPoints({ tree: origin, screen: at(origin) }, { tree: ref, screen: at(ref) });
+  near(fit.s, s, '2 pontos: escala');
+  near(fit.t.x, t.x, '2 pontos: deslocamento x');
+  near(fit.t.y, t.y, '2 pontos: deslocamento y');
+  same(alignMod.solveTwoPoints({ tree: origin, screen: { x: 0, y: 0 } }, { tree: origin, screen: { x: 50, y: 50 } }), null, '2 pontos iguais na árvore: sem solução');
+  same(alignMod.solveTwoPoints({ tree: { x: 0, y: 0 }, screen: { x: 100, y: 0 } }, { tree: { x: 100, y: 0 }, screen: { x: 0, y: 0 } }), null, 'cliques invertidos: sem solução');
+  // Clicks a little off: scale from the projection, offset in the middle, no turn.
+  const noisy = alignMod.solveTwoPoints({ tree: { x: 0, y: 0 }, screen: { x: 0, y: 3 } }, { tree: { x: 1000, y: 0 }, screen: { x: 100, y: -3 } });
+  near(noisy.s, 0.1, 'clique torto: escala pela projeção');
+  near(noisy.t.y, 0, 'clique torto: deslocamento na média');
+
+  const view = alignMod.viewFromPairs(game, origin, { tree: origin, screen: at(origin) }, { tree: ref, screen: at(ref) }, 0.3, 4);
+  near(view.scale, s / k1, 'vista: zoom = escala / escala padrão', 1e-4);
+  near(view.pos.x, at(origin).x, 'vista: início da classe onde foi clicado (x)', 0.06);
+  near(view.pos.y, at(origin).y, 'vista: início da classe onde foi clicado (y)', 0.06);
+  const back = alignMod.toScreen(view, game, origin, ref);
+  near(back.x, at(ref).x, 'vista: notável onde foi clicado (x)', 0.5);
+  near(back.y, at(ref).y, 'vista: notável onde foi clicado (y)', 0.5);
+  same(alignMod.viewFromPairs(game, origin, { tree: origin, screen: { x: 0, y: 0 } }, { tree: ref, screen: { x: 2, y: 1 } }, 0.3, 4), null, 'cliques colados: recusa');
+  same(alignMod.viewFromPairs(game, origin, { tree: origin, screen: { x: 0, y: 0 } }, { tree: { x: 1010, y: 2000 }, screen: { x: 900, y: 0 } }, 0.3, 4), null, 'zoom fora dos limites: recusa');
+
+  // Reference notable: the farthest one the current view puts on screen; the strip under the toolbar is left out.
+  const refTree = {
+    constants: { orbitRadii: [0], skillsPerOrbit: [1] },
+    groups: { 1: { x: 0, y: 0 }, 2: { x: 3000, y: 0 }, 3: { x: 4500, y: 0 }, 4: { x: 0, y: -4000 }, 5: { x: 90000, y: 0 }, 6: { x: -2000, y: 0 } },
+    nodes: {
+      1: { id: 1, group: 1, orbit: 0, orbitIndex: 0, connections: [], classesStart: ['Ranger'], name: 'RANGER' },
+      2: { id: 2, group: 2, orbit: 0, orbitIndex: 0, connections: [], notable: true, name: 'Perto' },
+      3: { id: 3, group: 3, orbit: 0, orbitIndex: 0, connections: [], notable: true, name: 'Longe' },
+      4: { id: 4, group: 4, orbit: 0, orbitIndex: 0, connections: [], notable: true, name: 'Sob a barra' },
+      5: { id: 5, group: 5, orbit: 0, orbitIndex: 0, connections: [], notable: true, name: 'Fora da tela' },
+      6: { id: 6, group: 6, orbit: 0, orbitIndex: 0, connections: [], notable: true, name: 'Ascensão', ascendancy: 'Deadeye' },
+    },
+  };
+  const o = { x: 0, y: 0 };
+  same(alignMod.pickReference(refTree, o, { pos: { x: 0, y: 0 }, scale: 1 }, game), 3, 'referência: o notável mais longe ainda na tela');
+  same(alignMod.pickReference(refTree, o, { pos: { x: 0, y: 0 }, scale: 2 }, game), 2, 'zoom maior: o mais longe sai da tela');
+  same(alignMod.pickReference({ ...refTree, nodes: { 1: refTree.nodes[1], 5: refTree.nodes[5] } }, o, { pos: { x: 0, y: 0 }, scale: 1 }, game), 5, 'nenhum na tela: o mais perto da distância desejada');
+  same(alignMod.pickReference({ ...refTree, nodes: { 1: refTree.nodes[1] } }, o, { pos: { x: 0, y: 0 }, scale: 1 }, game), null, 'sem notável: sem referência');
+}
+
 const sets = sceneMod.buildScene(toy, diffMod.diffSpecs([2, 3, 4], [2, 5, 6]), null, 1, { set1: [3], set2: [4, 5] });
 same(sets.nodes.map((n) => `${n.id}:${n.set}`).sort(), ['1:0', '2:0', '3:1', '4:2', '5:0'], 'conjuntos de arma: 3 no 1, 4 no 2, removido sem conjunto');
 same(sets.edges.map((e) => `${e.state}:${e.set}`).sort(), ['added:1', 'added:1', 'kept:0', 'removed:0'], 'linhas de um ponto do conjunto levam a cor dele');
@@ -224,6 +286,19 @@ if (!newest.ok || newest.data.version === '0_5' || !fs.existsSync(newestLua)) {
   ok(worst < 1e-6, `${t.version}: posição igual à do PoB2 em todos os nós (maior diferença ${worst})`);
   const shadow = t.classes.find((c) => c.name === 'Shadow');
   ok(shadow && shadow.startNode && shadow.ascendancies.some((a) => a.name === 'Assassin'), `${t.version}: Shadow com início e Assassin`);
+  // Every class gets a named notable for the second alignment click, away from its start.
+  const game = { w: 1920, h: 1080 };
+  const auto = alignMod.autoView(game);
+  for (const c of t.classes) {
+    const origin = geo.nodePosition(t, t.nodes[c.startNode]);
+    const ref = alignMod.pickReference(t, origin, auto, game);
+    const n = ref != null ? t.nodes[ref] : null;
+    ok(n && n.notable && n.name && !n.ascendancy, `${t.version}: ${c.name} com notável de referência`);
+    if (n) {
+      const q = alignMod.toScreen(auto, game, origin, geo.nodePosition(t, n));
+      ok(Math.hypot(q.x - auto.pos.x, q.y - auto.pos.y) > 200, `${t.version}: referência de ${c.name} longe do início`);
+    }
+  }
   console.log(`árvore real ${t.version}: ${count} nós iguais ao PoB2`);
 }
 

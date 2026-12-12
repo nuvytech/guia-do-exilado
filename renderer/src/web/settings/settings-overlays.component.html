@@ -178,6 +178,13 @@
         <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().tree.enabled" (change)="state.patchBool('tree', 'enabled', $event)" /></div>
       </label>
       <div class="sub" [class.off]="!state.c().tree.enabled">
+        <label class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.tree.withGame' | t }}</span>
+            <span class="d">{{ 'set.tree.withGame.d' | t }}</span>
+          </div>
+          <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().tree.withGame !== false" (change)="state.patchBool('tree', 'withGame', $event)" /></div>
+        </label>
         <ng-container *ngTemplateOutlet="sizeRow; context: { $implicit: 'tree' }" />
         <div class="set-row">
           <div class="set-label">

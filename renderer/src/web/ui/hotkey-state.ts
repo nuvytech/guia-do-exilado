@@ -10,6 +10,8 @@ function hotkeyEnabled(c: AppConfig, id: HotkeyId): boolean {
   switch (id) {
     case 'zoneLayouts':
       return c.layouts?.enabled !== false;
+    case 'gameTree':
+      return c.tree?.enabled !== false && c.tree?.withGame !== false;
     case 'passiveTree':
     case 'treePrev':
     case 'treeNext':
