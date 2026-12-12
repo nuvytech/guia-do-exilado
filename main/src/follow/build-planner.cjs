@@ -195,6 +195,19 @@ function itemsOf(stage, interval, missing) {
     );
 }
 
+// Ascendancies newer than PoB2's ids (1.0): the game takes "<Class><n>" (checked in game: Duelist1..3 load, "Duelist" alone does not).
+// n = 1-based position of the ascendancy in the PoB2 tree's class list.
+function fallbackAscendancy(build, classes) {
+  if (!build.ascendancy || !Array.isArray(classes)) return '';
+  const fold = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const cls = classes.find((c) => fold(c.name) === fold(build.className))
+    || classes.find((c) => (c.ascendancies || []).some((a) => fold(a.name) === fold(build.ascendancy)));
+  if (!cls) return '';
+  const i = (cls.ascendancies || []).findIndex((a) => fold(a.name) === fold(build.ascendancy) || fold(a.id) === fold(build.ascendancy));
+  if (i < 0) return '';
+  return String(cls.name).replace(/[^A-Za-z]/g, '') + (i + 1);
+}
+
 /** One planner file (JSON object) for one stage. `start` = the stage's start level. */
 function stageToPlanner(build, stage, ctx) {
   const ids = ctx.ids || { nodes: new Map(), ascendancy: new Map() };
@@ -206,7 +219,7 @@ function stageToPlanner(build, stage, ctx) {
   const json = {
     author: APP_AUTHOR,
     ...(link ? { link } : {}),
-    ascendancy: ids.ascendancy.get(build.ascendancy) || '',
+    ascendancy: ids.ascendancy.get(build.ascendancy) || fallbackAscendancy(build, ctx.classes) || '',
     inventory_slots: itemsOf(stage, interval, missing),
     name: plannerName(ctx.title, build.name),
     passives: passivesOf(stage, ids, missing),
@@ -264,6 +277,7 @@ Object.assign(exports, {
   isAppFile,
   stageStarts,
   stageToPlanner,
+  fallbackAscendancy,
   buildToPlanner,
   altName,
   missingSummary,

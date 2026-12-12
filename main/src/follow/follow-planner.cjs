@@ -43,8 +43,10 @@ function exportPlanner(build) {
   const pobPath = shared.config?.pob?.pobPath;
   const ids = pob2.plannerIds(pobPath);
   const gems = pob2.gemsInfo(pobPath);
+  const tree = pob2.treeJson(pobPath);
   const entries = buildToPlanner(build, {
     ids: ids.ok ? ids.data : undefined,
+    classes: tree.ok ? tree.data.classes : undefined,
     gemIdByName: (name) => (gems.ok ? gems.data[name]?.gameId : '') || '',
     stageName: (n) => tr(`Etapa ${n}`, `Stage ${n}`),
   });

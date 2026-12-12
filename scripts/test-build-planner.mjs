@@ -381,3 +381,18 @@ if (exampleAt > 0 && process.argv[exampleAt + 1]) {
 }
 console.log(`${checked - errors}/${checked} ok${realIds ? '' : ' (sem PoB2: passivas e ascendência reais não conferidas)'}${realFiles.length ? `, ${realFiles.length} amostra(s) real(is) conferida(s)` : ''}`);
 if (errors) process.exit(1);
+
+// Ascendência nova (1.0) sem id no PoB2: "<Classe><n>" pela ordem da árvore.
+{
+  const { createRequire } = await import('node:module');
+  const req = createRequire(import.meta.url);
+  const { fallbackAscendancy } = req('../main/src/follow/build-planner.cjs');
+  const classes = [{ name: 'Duelist', ascendancies: [{ id: 'MasterAtArms', name: 'Master at Arms' }, { name: 'Knight' }] }];
+  const ok = (a, b, m) => { if (a !== b) { console.error('FALHOU:', m, a, '!=', b); process.exit(1); } };
+  ok(fallbackAscendancy({ className: 'Duelist', ascendancy: 'Master at Arms' }, classes), 'Duelist1', 'Master at Arms');
+  ok(fallbackAscendancy({ className: 'Duelist', ascendancy: 'Knight' }, classes), 'Duelist2', 'Knight');
+  ok(fallbackAscendancy({ className: '', ascendancy: 'Knight' }, classes), 'Duelist2', 'sem classe');
+  ok(fallbackAscendancy({ className: 'Duelist', ascendancy: 'X' }, classes), '', 'desconhecida');
+  ok(fallbackAscendancy({ className: 'Duelist', ascendancy: 'Knight' }, undefined), '', 'sem árvore');
+  console.log('ascendência de reserva: 5 ok');
+}
