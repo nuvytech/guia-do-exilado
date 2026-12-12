@@ -1,6 +1,6 @@
 // Usage: npm run test:profit
 import assert from 'node:assert/strict';
-import { runsInSession, sessionStats, sumDiv, computeResult, exPerDivine, fmtDuration } from '../renderer/src/web/tools/profit.ts';
+import { runsInSession, sessionStats, sumDiv, computeResult, exPerDivine, fmtDuration, toDiv } from '../renderer/src/web/tools/profit.ts';
 
 const T0 = 1_000_000_000_000;
 const MIN = 60_000;
@@ -36,6 +36,12 @@ assert.equal(sumDiv([]), 0);
 assert.equal(exPerDivine(0.01), 100);
 assert.equal(exPerDivine(undefined), 0);
 assert.equal(exPerDivine(0), 0);
+// League priced in exalted (Divine = 26.5 ex): 53 ex is 2 div; exalted itself is 1/26.5 div.
+assert.equal(toDiv(53, 26.5), 2);
+assert.equal(exPerDivine(toDiv(1, 26.5)), 26.5);
+// League priced in divine: unchanged.
+assert.equal(toDiv(0.5, 1), 0.5);
+assert.equal(toDiv(3, 0), 3);
 
 const r = computeResult(10, 2, 10, 4, 7200, 100);
 assert.equal(r.spentDiv, 2.4, 'gasto fixo 10 ex x 4 mapas = 0,4 div');

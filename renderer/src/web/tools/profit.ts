@@ -76,6 +76,14 @@ export function exPerDivine(exaltedDiv: number | undefined): number {
   return exaltedDiv && exaltedDiv > 0 ? 1 / exaltedDiv : 0;
 }
 
+/**
+ * poe.ninja gives prices in the league's primary currency (divine in some leagues, exalted in others).
+ * divineValue is the Divine Orb price in that currency (1 when the primary is divine); 0 keeps the value as is.
+ */
+export function toDiv(value: number, divineValue: number): number {
+  return divineValue > 0 ? value / divineValue : value;
+}
+
 export function fmtDuration(secs: number): string {
   const s = Math.max(0, Math.floor(secs));
   const h = Math.floor(s / 3600);

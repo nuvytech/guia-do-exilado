@@ -5,7 +5,7 @@ import { EconomyState, KINDS, Row } from '../economy/economy.state';
 import { I18n, TPipe } from '../i18n/i18n';
 import { MapTrackerService } from '../map-check/map-tracker.service';
 import { IconComponent } from '../ui/icon.component';
-import { Line, computeResult, exPerDivine, fmtDuration, runsInSession, sessionStats, sumDiv } from './profit';
+import { Line, computeResult, exPerDivine, fmtDuration, runsInSession, sessionStats, sumDiv, toDiv } from './profit';
 
 interface Active {
   startedAt: number;
@@ -73,7 +73,15 @@ export class ProfitComponent implements OnInit {
   });
 
   // Exalted per divine (0 while prices are not loaded).
-  protected readonly exPerDiv = computed(() => exPerDivine(this.eco.currencyRows().find((r) => r.id === 'exalted')?.div));
+  // poe.ninja prices come in the league's primary currency (divine or exalted): the Divine Orb row is the unit.
+  private readonly divUnit = computed(() => this.eco.currencyRows().find((r) => r.id === 'divine')?.div ?? 0);
+  protected inDiv(value: number): number {
+    return toDiv(value, this.divUnit());
+  }
+  protected readonly exPerDiv = computed(() => {
+    const ex = this.eco.currencyRows().find((r) => r.id === 'exalted')?.div;
+    return exPerDivine(ex === undefined ? undefined : this.inDiv(ex));
+  });
 
   protected readonly result = computed(() => {
     const a = this.active();
@@ -112,7 +120,10 @@ export class ProfitComponent implements OnInit {
   }
 
   // Live price when the category is loaded, otherwise the one saved with the line.
-  private readonly priceOf = (l: Line): number | undefined => this.eco.data()[l.kind]?.find((r) => r.id === l.id)?.div;
+  private readonly priceOf = (l: Line): number | undefined => {
+    const r = this.eco.data()[l.kind]?.find((x) => x.id === l.id);
+    return r ? this.inDiv(r.div) : undefined;
+  };
 
   private load(): Store {
     try {
@@ -180,7 +191,7 @@ export class ProfitComponent implements OnInit {
     this.patch((a) => {
       const list = a[side];
       const i = list.findIndex((l) => l.kind === r.kind && l.id === r.id);
-      const next = i >= 0 ? list.map((l, j) => (j === i ? { ...l, qty: l.qty + 1 } : l)) : [...list, { kind: r.kind, id: r.id, name: r.name, div: r.div, qty: 1 }];
+      const next = i >= 0 ? list.map((l, j) => (j === i ? { ...l, qty: l.qty + 1 } : l)) : [...list, { kind: r.kind, id: r.id, name: r.name, div: this.inDiv(r.div), qty: 1 }];
       return { ...a, [side]: next };
     });
     this.setQuery(side, '');

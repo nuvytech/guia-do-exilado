@@ -45,7 +45,7 @@
                     <img [src]="r.icon" alt="" />
                   }
                   <span class="nm">{{ eco.nm(r.name) }}</span>
-                  <span class="muted">{{ eco.fmt(r.div) }} div</span>
+                  <span class="muted">{{ eco.fmt(inDiv(r.div)) }} div</span>
                 </button>
               </li>
             }
