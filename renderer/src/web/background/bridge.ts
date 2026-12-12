@@ -232,6 +232,7 @@ function browserFallback(): ExiladoBridge {
           return { ok: true as const, data: build };
         },
         fromProfile: async () => ({ ok: false as const, code: 'unsupported' as const, error: 'browser' }),
+        exportPlanner: async () => ({ ok: true as const, data: { error: 'no-game-folder' as const } }),
         stop: async () => {
           build = null;
           write(OFF, true);
@@ -292,6 +293,7 @@ function browserFallback(): ExiladoBridge {
       undo: async () => ({ error: 'no-game-folder' as const }),
       resetLook: async () => ({ error: 'no-game-folder' as const }),
       reset: async () => ({ error: 'no-game-folder' as const }),
+      buildRules: async () => ({ error: 'no-game-folder' as const }),
       apply: async () => ({ error: 'no-game-folder' as const }),
       fetchUpdate: async () => ({ error: 'no-game-folder' as const }),
       sounds: async () => ({ game: false, custom: [] }),

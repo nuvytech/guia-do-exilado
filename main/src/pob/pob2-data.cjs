@@ -204,7 +204,34 @@ function anointRecipes(pobPath) {
   }
 }
 
-const ATTRIBUTE_COLOR = { str: 'red', dex: 'green', int: 'blue', none: 'white' };
+/** Game ids of the passives and ascendancies for the game's Build Planner, from every PoB2 tree (newest first wins).
+ * PoB2's 1_0 tree.lua repeats node names where the ids were, so the older trees are what supply most of them. */
+function plannerIds(pobPath) {
+  const program = programFolder(pobPath);
+  if (!program) return MISSING();
+  const versions = treeVersions(program);
+  if (!versions.length) return fail('POB2_NO_TREE', 'No passive tree data in Path of Building 2.');
+  try {
+    const key = `${program}|planner|${versions.map((v) => treeStamp(program, v)).join(';')}`;
+    if (!cache.has(key)) {
+      for (const k of cache.keys()) if (k.startsWith(`${program}|planner|`)) cache.delete(k);
+      const trees = [];
+      for (const v of versions) {
+        try {
+          trees.push(rawTree(program, v));
+        } catch {
+          /* one broken older tree must not hide the others */
+        }
+      }
+      cache.set(key, require('../follow/build-planner.cjs').plannerIdsFromTrees(trees));
+    }
+    return { ok: true, data: cache.get(key) };
+  } catch (err) {
+    return fail('POB2_READ_FAILED', String(err?.message || err));
+  }
+}
+
+const ATTRIBUTE_COLOR ={ str: 'red', dex: 'green', int: 'blue', none: 'white' };
 
 /** Biggest requirement; ties and no requirement fall back to tags. */
 function attributeOf(entry) {
@@ -274,4 +301,4 @@ function gemsInfo(pobPath) {
   }
 }
 
-Object.assign(exports, { treeJson, anointRecipes, gemsInfo, parseGemsLua });
+Object.assign(exports, { treeJson, anointRecipes, gemsInfo, parseGemsLua, plannerIds });

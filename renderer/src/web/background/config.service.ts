@@ -39,7 +39,7 @@ const DEFAULT_CONFIG: AppConfig = {
   // --- slot: runes ---
   runes: { enabled: true, pos: null, pinned: false },
   // --- slot: follow ---
-  follow: { enabled: true, activeId: '', notify: true, pos: null, pinned: false },
+  follow: { enabled: true, activeId: '', notify: true, pos: null, pinned: false, planner: true, filterRules: false },
   // --- slot: live ---
   live: { card: true, sound: true, volume: 0.6, pos: null, pinned: false },
 

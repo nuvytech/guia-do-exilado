@@ -15,6 +15,7 @@ const { parseFilter, serializeFilter, stripOnlineHeader } = require('./filter-pa
 const { applyIntents, validateIntent, cleanTarget } = require('./filter-intents.cjs');
 const { mergeIntents, withoutLook } = require('./filter-changes.cjs');
 const { buildView } = require('./filter-view.cjs');
+const { buildPicks, buildRuleIntents, withoutBuildRules, sameIntent } = require('./filter-build-rules.cjs');
 const sounds = require('./alert-sounds.cjs');
 
 const FOCUS_WAIT_MS = 1500;
@@ -81,7 +82,37 @@ function status() {
     updateAvailable: !!applied && applied.hash !== current.hash,
     pending: !!current && (applied ? applied.changes !== lfStore.changesKey(lfStore.intentsFor(current.name)) : lfStore.intentsFor(current.name).length > 0),
     localName: paths.LOCAL_NAME,
+    // Undone one by one or reset in the tab: only the ones still in the list count.
+    buildRules: current ? lfStore.buildRulesFor(current.name).filter((r) => lfStore.intentsFor(current.name).some((i) => sameIntent(i, r))).length : 0,
   };
+}
+
+// Minha build: the build's gear bases and gems join tiers of the followed filter as ordinary changes (Apply writes them).
+// on = false takes back exactly what the build rules added; the player can also undo them one by one in the Filtro tab.
+function buildRules(on, build) {
+  const ctx = activeOnline();
+  if (ctx.error) return { error: ctx.error };
+  const name = ctx.online.name;
+  const base = loadBase(ctx.online);
+  const before = lfStore.buildRulesFor(name);
+  const mine = withoutBuildRules(lfStore.intentsFor(name), before);
+  if (!on) {
+    lfStore.setIntents(name, mine);
+    lfStore.setBuildRules(name, []);
+    dlog('lootfilter: regras da build removidas', { changes: before.length });
+    return { ...view(), added: 0, skipped: 0 };
+  }
+  if (!build) return { error: 'no-build' };
+  const rules = buildRuleIntents(base, buildPicks(build));
+  const next = mergeIntents(base, mine, rules.intents, cache.text);
+  if (next.length > lfStore.MAX_INTENTS) return { error: 'too-many' };
+  // Only the rules that change something stay listed as the build's (a base already in that tier adds nothing).
+  const added = rules.intents.filter((r) => next.some((i) => sameIntent(i, r)));
+  lfStore.setIntents(name, next);
+  lfStore.setBuildRules(name, added);
+  const skipped = rules.skipped.bases.length + rules.skipped.gems.filter((g) => g.reason !== 'not-named').length;
+  dlog('lootfilter: regras da build', { added: added.length, skipped, bases: !!rules.tiers.bases, gems: !!rules.tiers.gems });
+  return { ...view(), added: added.length, skipped };
 }
 
 function view() {
@@ -286,8 +317,12 @@ function registerLootfilterIpc() {
       return reply.error ? { error: reply.error } : { mime: reply.mime, data: new Uint8Array(reply.data) };
     }),
   );
+  ipcMain.handle(
+    'lootfilter:build-rules',
+    call((on) => buildRules(on !== false, on !== false ? require('../follow/follow-ipc.cjs').activeBuild() : null)),
+  );
   ipcMain.handle('lootfilter:apply', call(applyToGame));
   ipcMain.handle('lootfilter:fetch-update', call(fetchUpdate));
 }
 
-Object.assign(exports, { registerLootfilterIpc });
+Object.assign(exports, { registerLootfilterIpc, gameDir, buildRules });

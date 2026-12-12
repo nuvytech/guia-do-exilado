@@ -553,6 +553,7 @@ export type LootfilterError =
   | 'sound-missing'
   | 'sound-too-big'
   | 'sound-failed'
+  | 'no-build'
   | 'unexpected';
 
 export interface LootfilterTarget {
@@ -584,6 +585,8 @@ export interface LootfilterStatus {
   updateAvailable: boolean;
   pending: boolean;
   localName: string;
+  // Changes the followed build's rules put in the list (still there): Minha build › Destacar no filtro.
+  buildRules: number;
 }
 
 export interface LootfilterStyle {
@@ -645,6 +648,9 @@ export interface ExiladoLootfilterApi {
   resetLook(target: LootfilterTarget): Promise<LootfilterReply<LootfilterView>>;
   undo(index: number): Promise<LootfilterReply<LootfilterView>>;
   reset(types?: string[]): Promise<LootfilterReply<LootfilterView>>;
+  // on: the followed build's gear bases and gems join tiers of the filter (as changes; Apply writes them). off: those changes go away.
+  // added = changes made; skipped = bases or named gems with no tier to go to.
+  buildRules(on: boolean): Promise<LootfilterReply<LootfilterView & { added: number; skipped: number }>>;
   apply(): Promise<LootfilterReply<{ written: boolean; sent: boolean; unresolved: number; command: string }>>;
   fetchUpdate(): Promise<LootfilterReply<{ sent: boolean; command: string }>>;
   sounds(): Promise<LootfilterReply<{ game: boolean; custom: string[] }>>;
@@ -1015,6 +1021,19 @@ export interface FollowNoticeGroup {
   supports: string[];
 }
 
+// written = files saved; conflicts = stages not saved because another file (not the app's) has the name.
+// missing: passives with no game id, gems with no game id, slots the planner has no place for; pob2 = PoB2 data was found.
+export type FollowPlannerResult =
+  | { error: 'no-build' | 'no-game-folder' | 'empty' | 'write-failed' }
+  | {
+      written: number;
+      files: string[];
+      conflicts: number;
+      folder: string;
+      missing: { passives: number; gems: string[]; slots: string[]; ascendancy: string };
+      pob2: boolean;
+    };
+
 export interface ExiladoFollowApi {
   // Main window. input = PoB code or a link (pobb.in, poe.ninja, Maxroll, Mobalytics, poe2db, pastebin, rentry); saves it and makes it the followed build.
   import(input: string): Promise<FollowReply<FollowBuild>>;
@@ -1026,6 +1045,8 @@ export interface ExiladoFollowApi {
   setStageSkip(stageId: string, skipped: boolean): Promise<FollowReply<FollowBuild>>;
   // Upgrader › Minhas builds: follows that build (it is the same build in both places).
   fromProfile(profileId: string): Promise<FollowReply<FollowBuild>>;
+  // Main window: one file per stage in the game's BuildPlanner folder (Documents). Only the app's own files are replaced.
+  exportPlanner(): Promise<FollowReply<FollowPlannerResult>>;
   stop(): Promise<void>;
   onChanged(cb: (build: FollowBuild | null) => void): Unsub;
   publish(state: FollowCardState): void;

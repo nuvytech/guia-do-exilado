@@ -244,7 +244,8 @@ export interface AppConfig {
 
   // --- slot: follow ---
   // activeId = followed build file in userData/follow; notify = in-game notice when the character reaches a new stage.
-  follow: { enabled: boolean; activeId: string; notify: boolean; pos?: { x: number; y: number } | null; pinned?: boolean };
+  // planner = write the stages to the game's Build Planner on import (on by default); filterRules = put the build's bases and gems in the loot filter on import.
+  follow: { enabled: boolean; activeId: string; notify: boolean; pos?: { x: number; y: number } | null; pinned?: boolean; planner?: boolean; filterRules?: boolean };
 
   // --- slot: live ---
   // card = show new listings over the game (off: only the Windows notification); pos/pinned are changed by the main process.
