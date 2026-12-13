@@ -173,6 +173,7 @@ contextBridge.exposeInMainWorld('exilado', {
     setStageLevel: (stageId, level) => ipcRenderer.invoke('follow:stage-level', String(stageId ?? ''), level == null ? null : Number(level)),
     fromProfile: (profileId) => ipcRenderer.invoke('follow:from-profile', String(profileId ?? '')),
     exportPlanner: () => ipcRenderer.invoke('follow:planner'),
+    translateNotes: (text, terms) => ipcRenderer.invoke('follow:translate-notes', String(text ?? ''), Array.isArray(terms) ? terms.map(String) : []),
     stop: () => ipcRenderer.invoke('follow:stop'),
     onChanged: on('follow:changed'),
     publish: (state) => ipcRenderer.send('follow:publish', state),

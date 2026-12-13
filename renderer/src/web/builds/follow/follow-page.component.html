@@ -95,7 +95,7 @@
                   <app-follow-gems [stage]="s" [prev]="prev()" [title]="stageTitle()" />
                 }
                 @if (s.notes.trim()) {
-                  <app-follow-notes [text]="s.notes" [heading]="'follow.notes.stage' | t" />
+                  <app-follow-notes [text]="s.notes" [terms]="gemNames()" [heading]="'follow.notes.stage' | t" />
                 }
               </div>
             }
@@ -118,7 +118,7 @@
       }
 
       @if (b.notes.trim()) {
-        <app-follow-notes class="build-notes" [text]="b.notes" [heading]="'follow.notes.build' | t" />
+        <app-follow-notes class="build-notes" [text]="b.notes" [terms]="gemNames()" [heading]="'follow.notes.build' | t" />
       }
     </div>
 

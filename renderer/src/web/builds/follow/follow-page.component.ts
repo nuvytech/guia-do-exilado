@@ -41,6 +41,8 @@ export class FollowPageComponent {
   protected readonly stage = computed(() => this.build()?.stages[this.selected()] ?? null);
   protected readonly prev = computed(() => previousStage(this.build()?.stages ?? [], this.selected()));
   protected readonly stageTitle = computed(() => this.stage()?.title.trim() || this.i18n.t('follow.stage.n', { n: this.selected() + 1 }));
+  // Every gem name of the build (skills and supports, all stages): kept in English inside translated notes.
+  protected readonly gemNames = computed(() => [...new Set((this.build()?.stages ?? []).flatMap((st) => st.groups.flatMap((g) => g.gems.map((gem) => gem.name.trim()))).filter(Boolean))]);
   protected readonly hasGems = computed(() => !!this.stage()?.groups.some((g) => g.gems.length));
   protected readonly isEmptyStage = computed(() => {
     const s = this.stage();

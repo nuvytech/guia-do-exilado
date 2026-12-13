@@ -20,6 +20,16 @@
 
 <div class="set-row">
   <div class="set-label">
+    <span class="t">{{ 'set.deeplKey' | t }}</span>
+    <span class="d">{{ 'set.deeplKey.d' | t }}</span>
+  </div>
+  <div class="set-ctrl">
+    <input type="password" autocomplete="off" spellcheck="false" [value]="state.c().ui.deeplKey ?? ''" (change)="cfg.patch('ui', { deeplKey: $any($event.target).value.trim() })" />
+  </div>
+</div>
+
+<div class="set-row">
+  <div class="set-label">
     <span class="t">{{ 'set.appScale' | t }}</span>
     <span class="d">{{ 'set.appScale.d' | t }}</span>
   </div>

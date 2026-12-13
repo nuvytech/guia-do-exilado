@@ -1049,6 +1049,8 @@ export interface ExiladoFollowApi {
   fromProfile(profileId: string): Promise<FollowReply<FollowBuild>>;
   // Main window: one file per stage in the game's BuildPlanner folder (Documents). Only the app's own files are replaced.
   exportPlanner(): Promise<FollowReply<FollowPlannerResult>>;
+  // Main window: build notes in English -> Portuguese (gem names kept via `terms`). data is null without a DeepL key or when it could not be translated.
+  translateNotes(text: string, terms: string[]): Promise<FollowReply<string | null>>;
   stop(): Promise<void>;
   onChanged(cb: (build: FollowBuild | null) => void): Unsub;
   publish(state: FollowCardState): void;

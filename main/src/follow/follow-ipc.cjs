@@ -16,6 +16,7 @@ const store = require('./follow-store.cjs');
 const { importBuild, silentDeps } = require('./follow-import.cjs');
 const { canRefresh, classifyInput } = require('./import-input.cjs');
 const { FollowError, fail, toReply } = require('./follow-errors.cjs');
+const notesTranslate = require('./notes-translate.cjs');
 // Loaded on use: it needs a running Electron app.
 const planner = () => require('./follow-planner.cjs');
 
@@ -347,6 +348,7 @@ function stop() {
 function registerFollowIpc() {
   store.initFollowStore(path.join(app.getPath('userData'), 'follow'));
   pobDir = path.join(app.getPath('userData'), 'pob-builds');
+  notesTranslate.initCache(path.join(app.getPath('userData'), 'notes-pt-cache.json'));
   setTimeout(() => void checkOnStart(), START_CHECK_DELAY_MS);
   ipcMain.handle('follow:import', (e, input) =>
     fromMain(e) ? reply(() => importAndFollow(input)) : reply(() => fail('invalid')),
@@ -363,6 +365,10 @@ function registerFollowIpc() {
     fromMain(e) ? reply(async () => followProfile(profileId)) : reply(() => fail('invalid')),
   );
   ipcMain.handle('follow:planner', (e) => (fromMain(e) ? reply(async () => exportPlanner()) : reply(() => fail('invalid'))));
+  // Notes in English -> Portuguese (DeepL, key from Settings); data is null without a key or when it failed (the tab keeps the original).
+  ipcMain.handle('follow:translate-notes', (e, text, terms) =>
+    fromMain(e) ? reply(() => notesTranslate.translateCached(String(text ?? ''), Array.isArray(terms) ? terms.map(String) : [], { key: String(shared.config?.ui?.deeplKey || '') })) : reply(() => fail('invalid')),
+  );
   ipcMain.handle('follow:stop', (e) => {
     if (fromMain(e)) stop();
   });

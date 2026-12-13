@@ -233,6 +233,7 @@ function browserFallback(): ExiladoBridge {
         },
         fromProfile: async () => ({ ok: false as const, code: 'unsupported' as const, error: 'browser' }),
         exportPlanner: async () => ({ ok: true as const, data: { error: 'no-game-folder' as const } }),
+        translateNotes: async () => ({ ok: true as const, data: null }),
         stop: async () => {
           build = null;
           write(OFF, true);
