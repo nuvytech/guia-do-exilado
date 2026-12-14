@@ -201,6 +201,7 @@ app.whenReady().then(() => {
   const autoCheck = () => {
     if (shared.config?.updates?.autoCheck !== false) void shared.updater.check();
   };
+  shared.updater.watchDisk(shared.mainWin);
   setTimeout(autoCheck, 8000);
   updateTimer = setInterval(autoCheck, 6 * 60 * 60 * 1000);
   shared.channel = new ChannelWatcher((st) => overlays.send(shared.mainWin, 'channel:status', st), dlog, () => true);

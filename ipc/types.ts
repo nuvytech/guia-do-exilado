@@ -21,6 +21,11 @@ export interface UpdateStatus {
   current: string;
   kind: 'installed' | 'portable' | 'dev';
   latest?: string;
+  /** True only when the latest release is really newer than the running version. */
+  newer?: boolean;
+  /** Dev only: the checkout on disk has another version; restart to load it. */
+  restartReady?: boolean;
+  next?: string;
   url?: string;
   notes?: string;
   progress?: number;
@@ -789,6 +794,8 @@ export interface ExiladoBridge {
     get(): Promise<UpdateStatus | null>;
     check(): Promise<UpdateStatus>;
     install(): Promise<void>;
+    /** Dev only: relaunches the app (the checkout on disk has a newer version). */
+    restart(): Promise<void>;
     onStatus(cb: (s: UpdateStatus) => void): Unsub;
   };
   macros: {

@@ -51,6 +51,7 @@ contextBridge.exposeInMainWorld('exilado', {
     get: () => ipcRenderer.invoke('update:get'),
     check: () => ipcRenderer.invoke('update:check'),
     install: () => ipcRenderer.invoke('update:install'),
+    restart: () => ipcRenderer.invoke('update:restart'),
     onStatus: on('update:status'),
   },
   macros: {

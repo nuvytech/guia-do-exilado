@@ -20,4 +20,8 @@ export class UpdateService {
   install(): void {
     void bridge.update.install();
   }
+
+  restart(): void {
+    void bridge.update.restart();
+  }
 }

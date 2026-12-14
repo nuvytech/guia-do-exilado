@@ -877,6 +877,8 @@ export const PT_BR: Record<string, string> = {
   'update.available': 'Nova versão {v}',
   'update.install': 'Atualizar agora',
   'update.notes': 'Novidades',
+  'update.restartReady': 'Guia atualizado para {v}',
+  'update.restart': 'Reiniciar agora',
   'update.downloading': 'Baixando… {p}%',
   'update.installing': 'Instalando — o app vai reabrir.',
   'update.kind.installed': 'instalada',

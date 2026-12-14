@@ -15,6 +15,9 @@
   <div class="set-row">
     <div class="set-label">
       <span class="t">{{ 'set.upd.version' | t: { v: up.current } }} <span class="kind">· {{ 'update.kind.' + up.kind | t }}</span></span>
+      @if (up.restartReady) {
+        <span class="d ok">{{ 'update.restartReady' | t: { v: up.next ?? '' } }}</span>
+      }
       @switch (up.state) {
         @case ('checking') { <span class="d">{{ 'update.checking' | t }}</span> }
         @case ('none') { <span class="d">{{ 'update.upToDate' | t }}</span> }
@@ -23,7 +26,9 @@
       }
     </div>
     <div class="set-ctrl">
-      @if (up.state === 'available' && up.kind !== 'dev') {
+      @if (up.restartReady) {
+        <button class="btn small primary" (click)="updates.restart()">{{ 'update.restart' | t }}</button>
+      } @else if (up.state === 'available' && up.kind !== 'dev') {
         <button class="btn small primary" (click)="updates.install()">{{ 'update.install' | t }}</button>
       } @else {
         <button class="btn small" (click)="updates.check()"><app-icon name="reset" [size]="16" /> {{ 'update.checkNow' | t }}</button>

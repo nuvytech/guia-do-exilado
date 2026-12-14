@@ -67,6 +67,7 @@ function browserFallback(): ExiladoBridge {
       get: async () => null,
       check: async () => ({ state: 'none', current: '0.0.0', kind: 'dev' }),
       install: async () => {},
+      restart: async () => {},
       onStatus: noop,
     },
     macros: { onShow: noop, run: () => {}, close: () => {}, size: () => {} },

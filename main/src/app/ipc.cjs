@@ -164,6 +164,7 @@ function registerAppIpc() {
   ipcMain.handle('update:get', () => shared.updater?.status ?? null);
   ipcMain.handle('update:check', () => shared.updater?.check());
   ipcMain.handle('update:install', () => shared.updater?.install());
+  ipcMain.handle('update:restart', () => shared.updater?.restart());
 }
 
 Object.assign(exports, { registerAppIpc });

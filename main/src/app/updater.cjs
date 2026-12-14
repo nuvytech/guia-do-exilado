@@ -63,6 +63,52 @@ class Updater {
     this.emit(this.status);
   }
 
+  /** Reads "version" from package.json at the app path; null while the file is half-written or unreadable. */
+  readDiskVersion() {
+    try {
+      const v = JSON.parse(fs.readFileSync(path.join(app.getAppPath(), 'package.json'), 'utf8')).version;
+      return typeof v === 'string' && v ? v : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Dev only: true once the checkout on disk has a different version than the running one (stops watching then). */
+  checkRestartReady() {
+    if (this.kind !== 'dev' || this.status.restartReady) return !!this.status.restartReady;
+    const next = this.readDiskVersion();
+    if (!next || next === this.current) return false;
+    this.stopWatching();
+    this.set({ restartReady: true, next });
+    this.log('update: versão nova no disco', { current: this.current, next });
+    return true;
+  }
+
+  /** Dev only: polls the checkout version every 30 s and when the main window gets focus. */
+  watchDisk(win) {
+    if (this.kind !== 'dev' || this.watchTimer) return;
+    this.watchTimer = setInterval(() => this.checkRestartReady(), 30 * 1000);
+    this.watchTimer.unref?.();
+    if (win && !win.isDestroyed?.()) {
+      this.watchWin = win;
+      this.watchFocus = () => this.checkRestartReady();
+      win.on('focus', this.watchFocus);
+    }
+  }
+
+  stopWatching() {
+    if (this.watchTimer) clearInterval(this.watchTimer);
+    this.watchTimer = null;
+    if (this.watchWin && this.watchFocus && !this.watchWin.isDestroyed?.()) this.watchWin.removeListener('focus', this.watchFocus);
+    this.watchWin = null;
+    this.watchFocus = null;
+  }
+
+  restart() {
+    app.relaunch();
+    app.exit(0);
+  }
+
   async check() {
     if (this.busy) return this.status;
     this.set({ state: 'checking', error: undefined });
@@ -79,6 +125,7 @@ class Updater {
       const available = isNewer(latest, this.current);
       this.set({
         state: available ? 'available' : 'none',
+        newer: available,
         latest,
         url: rel.html_url,
         notes: String(rel.body || '').slice(0, 4000),

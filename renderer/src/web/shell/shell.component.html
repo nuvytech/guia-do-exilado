@@ -61,7 +61,13 @@
   </div>
 
   @if (updates.status(); as up) {
-    @if (up.state === 'available' || up.state === 'downloading' || up.state === 'installing' || (up.state === 'error' && up.latest)) {
+    @if (up.restartReady) {
+      <div class="st-item update">
+        <app-icon name="download" [size]="15" />
+        <span>{{ 'update.restartReady' | t: { v: up.next ?? '' } }}</span>
+        <button class="link" (click)="updates.restart()">{{ 'update.restart' | t }}</button>
+      </div>
+    } @else if (up.state === 'available' || up.state === 'downloading' || up.state === 'installing' || (up.state === 'error' && up.newer)) {
       <div class="st-item update">
         <app-icon name="download" [size]="15" />
         <span>{{ 'update.available' | t: { v: up.latest ?? '' } }}</span>
