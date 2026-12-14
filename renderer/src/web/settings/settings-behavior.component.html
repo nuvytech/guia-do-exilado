@@ -33,3 +33,15 @@
     <input id="set-debug-items" type="checkbox" class="toggle" [checked]="state.c().window.debugItems === true" (change)="state.patchBool('window', 'debugItems', $event)" />
   </div>
 </div>
+<div class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.export' | t }}</span>
+    <span class="d">{{ 'set.export.d' | t }}</span>
+    @if (exportNote()) {
+      <span class="d">{{ exportNote() | t }}</span>
+    }
+  </div>
+  <div class="set-ctrl">
+    <button class="btn small" (click)="exportData()">{{ 'set.export.btn' | t }}</button>
+  </div>
+</div>

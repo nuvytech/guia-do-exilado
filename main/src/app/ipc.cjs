@@ -147,6 +147,7 @@ function registerAppIpc() {
     fs.mkdirSync(exportsDir(), { recursive: true });
     return shell.openPath(exportsDir());
   });
+  ipcMain.handle('export:characterData', () => exportCharacterData(exportsDir()));
   ipcMain.handle('shell:openItemLog', () => {
     const file = itemLogFile();
     if (fs.existsSync(file)) shell.showItemInFolder(file);

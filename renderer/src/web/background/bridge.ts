@@ -52,6 +52,7 @@ function browserFallback(): ExiladoBridge {
     files: {
       saveExport: async (name) => name,
       openExports: async () => '',
+      exportCharacterData: async () => '',
       openItemLog: async () => false,
       openExternal: async (url) => (window.open(url, '_blank'), true),
     },

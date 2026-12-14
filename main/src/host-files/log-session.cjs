@@ -41,6 +41,8 @@ function createWatcher() {
       shared.game.campaign = isCampaignArea(ev.areaId);
       shared.game.area = { areaId: ev.areaId, seed: ev.seed || '' };
       layoutWindow.onAreaChanged();
+    } else if (ev.type === 'level') {
+      shared.game.character = { name: ev.character, className: ev.className, level: ev.level };
     } else if (ev.type === 'login') {
       shared.game.atLogin = true;
     } else if (ev.type === 'status') {

@@ -768,6 +768,8 @@ export interface ExiladoBridge {
   files: {
     saveExport(fileName: string, content: string): Promise<string>;
     openExports(): Promise<string>;
+    /** Writes itens-copiados.txt, personagem.json and build.json to Documents/Guia do Exilado/exportacao, opens it and returns its path. */
+    exportCharacterData(): Promise<string>;
     openItemLog(): Promise<boolean>;
     openExternal(url: string): Promise<boolean>;
   };
