@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const shared = require('./shared.cjs');
 const { tr } = require('./lang.cjs');
 const { itemLogFile } = require('./item-log.cjs');
+const { exportCharacterData } = require('./export-character.cjs');
 const { applyZoom, hudSize, appZoom } = require('../windowing/zoom.cjs');
 const logSession = require('../host-files/log-session.cjs');
 const obsMirror = require('../server/obs-mirror.cjs');

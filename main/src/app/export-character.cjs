@@ -8,7 +8,6 @@ const shared = require('./shared.cjs');
 const { tr } = require('./lang.cjs');
 const { itemLogFile } = require('./item-log.cjs');
 const followStore = require('../follow/follow-store.cjs');
-const followWindow = require('../windowing/follow-window.cjs');
 
 const writeJson = (file, data) => fs.promises.writeFile(file, JSON.stringify(data, null, 2) + '\n', 'utf8');
 
@@ -17,7 +16,8 @@ function buildData() {
   if (!id) return null;
   const b = followStore.loadBuild(id);
   if (!b) return null;
-  const idx = followWindow.publishedStage();
+  // Required here, not at the top: ipc.cjs loads this file early and follow-window may not be built yet.
+  const idx = require('../windowing/follow-window.cjs').publishedStage();
   const stage = idx >= 0 ? b.stages?.[idx] : null;
   return {
     id: b.id,

@@ -16,9 +16,18 @@ export class SettingsBehaviorComponent {
 
   protected readonly exportNote = signal('');
 
-  protected exportData(): void {
+  protected readonly exportDone = signal('');
+  protected readonly exportFailed = signal(false);
+
+  protected async exportData(): Promise<void> {
     this.exportNote.set(this.state.c().window.debugItems ? '' : 'set.export.warn');
-    void bridge.files.exportCharacterData();
+    this.exportDone.set('');
+    this.exportFailed.set(false);
+    try {
+      this.exportDone.set(await bridge.files.exportCharacterData());
+    } catch {
+      this.exportFailed.set(true);
+    }
   }
 
   protected openItemLog(): void {

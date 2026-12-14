@@ -40,6 +40,12 @@
     @if (exportNote()) {
       <span class="d">{{ exportNote() | t }}</span>
     }
+    @if (exportDone()) {
+      <span class="d">{{ 'set.export.done' | t }} {{ exportDone() }}</span>
+    }
+    @if (exportFailed()) {
+      <span class="d">{{ 'set.export.fail' | t }}</span>
+    }
   </div>
   <div class="set-ctrl">
     <button class="btn small" (click)="exportData()">{{ 'set.export.btn' | t }}</button>
