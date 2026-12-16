@@ -92,6 +92,27 @@
       <app-item-map-mods [mp]="mp" />
     }
 
+    @let pr = priceView();
+    @if (pr.kind !== 'off') {
+      <section class="vprice" [class]="'pr-' + pr.kind">
+        <span class="kicker">{{ 'map.v.price' | t: { tier: mp.tier ?? '' } }}</span>
+        @switch (pr.kind) {
+          @case ('loading') {
+            <span class="pr-msg">{{ 'map.v.priceLoading' | t }}</span>
+          }
+          @case ('none') {
+            <span class="pr-msg">{{ 'map.v.priceNone' | t }}</span>
+          }
+          @case ('error') {
+            <span class="pr-msg" [title]="pr.error">{{ 'map.v.priceError' | t }}</span>
+          }
+          @case ('ok') {
+            <span class="pr-val"><b>~{{ pr.median }}</b> · {{ 'map.v.priceFrom' | t: { low: pr.low } }} · {{ 'map.v.priceTotal' | t: { n: pr.total } }}</span>
+          }
+        }
+      </section>
+    }
+
     <footer class="vfoot">
       <span class="kicker">{{ 'map.v.profiles' | t }}</span>
       <div class="pf">

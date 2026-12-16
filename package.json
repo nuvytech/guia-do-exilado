@@ -1,6 +1,6 @@
 {
   "name": "guia-do-exilado",
-  "version": "0.8.6-nuvy.12",
+  "version": "0.8.6-nuvy.13",
   "scripts": {
     "ng": "ng",
     "content": "node dataParser/build-content.mjs",
@@ -14,6 +14,7 @@
     "test:lang": "node --no-warnings scripts/test-item-lang.mjs",
     "test:stat-match": "node --no-warnings scripts/test-stat-match.mjs",
     "test:trade": "node --no-warnings scripts/test-waystone-trade.mjs",
+    "test:waystone-price": "node --no-warnings scripts/test-waystone-price.mjs",
     "test:tablets": "node --no-warnings scripts/test-tablet-trade.mjs",
     "test:upgrade": "node --no-warnings scripts/test-upgrade-search.mjs",
     "test:travel": "node --no-warnings scripts/test-hideout-travel.mjs",

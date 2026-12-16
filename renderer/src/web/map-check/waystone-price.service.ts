@@ -1,0 +1,51 @@
+import { Injectable, inject } from '@angular/core';
+import { bridge } from '../background/bridge';
+import { ConfigService } from '../background/config.service';
+import { PRICE_SAMPLE, WaystonePrice, WaystonePriceKey, summarizePrices, waystonePriceKey, waystonePriceQuery } from './waystone-price';
+import { WaystoneTradeService } from './waystone-trade.service';
+
+export type WaystonePriceReply = { ok: true; price: WaystonePrice | null } | { ok: false; error: string };
+
+// Prices move slowly; the site limits searches, so the same waystone is not searched again for a while.
+const TTL_MS = 10 * 60 * 1000;
+
+@Injectable({ providedIn: 'root' })
+export class WaystonePriceService {
+  private cfg = inject(ConfigService);
+  private site = inject(WaystoneTradeService);
+  private cache = new Map<string, { at: number; reply: Promise<WaystonePriceReply> }>();
+
+  enabled(): boolean {
+    return this.cfg.config().price.enabled;
+  }
+
+  async get(k: WaystonePriceKey): Promise<WaystonePriceReply> {
+    // The league comes from the same place the Maps trade search uses.
+    const err = await this.site.load();
+    // Without the site's list and with no league saved, the guess would be Standard: a price from another league.
+    if (err && !this.site.leagues().length && !this.cfg.config().price.league) return { ok: false, error: err };
+    const league = this.site.league();
+    const status = this.cfg.config().price.listing;
+    const key = waystonePriceKey(league, k, status);
+    const hit = this.cache.get(key);
+    if (hit && Date.now() - hit.at < TTL_MS) return hit.reply;
+    const reply = this.ask(league, k, status);
+    this.cache.set(key, { at: Date.now(), reply });
+    // A failure is not kept: the next look asks again.
+    void reply.then((r) => {
+      if (!r.ok && this.cache.get(key)?.reply === reply) this.cache.delete(key);
+    });
+    return reply;
+  }
+
+  private async ask(league: string, k: WaystonePriceKey, status: string): Promise<WaystonePriceReply> {
+    const s = await bridge.price.search(league, waystonePriceQuery(k, status as Parameters<typeof waystonePriceQuery>[1]));
+    if (!s.ok) return { ok: false, error: s.error };
+    const ids = s.data.result.slice(0, PRICE_SAMPLE);
+    if (!ids.length) return { ok: true, price: null };
+    const f = await bridge.price.fetch(ids, s.data.id);
+    if (!f.ok) return { ok: false, error: f.error };
+    const prices = (f.data as ({ listing?: { price?: { amount: number; currency: string } } } | null)[]).map((r) => r?.listing?.price);
+    return { ok: true, price: summarizePrices(prices, s.data.total) };
+  }
+}

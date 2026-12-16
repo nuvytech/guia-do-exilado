@@ -293,3 +293,38 @@
 .more .chev.up {
   transform: rotate(180deg);
 }
+
+.vprice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #2f261e;
+}
+
+.vprice .kicker {
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: #8f8272;
+}
+
+.pr-val {
+  font-size: var(--fs-md);
+  color: #b3a593;
+  font-variant-numeric: tabular-nums;
+}
+
+.pr-val b {
+  color: #e8d9b8;
+  font-size: var(--fs-lg, var(--fs-md));
+}
+
+.pr-msg {
+  font-size: var(--fs-sm, var(--fs-md));
+  color: #8f8272;
+}
+
+.pr-error .pr-msg {
+  color: #c98a6a;
+}

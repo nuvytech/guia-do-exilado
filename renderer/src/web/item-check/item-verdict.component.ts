@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, Input, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, computed, effect, inject, signal } from '@angular/core';
 import type { MapInfo } from '../../parser/map-parser';
 import { ConfigService } from '../background/config.service';
 import { DataService } from '../background/data.service';
 import { IconsService } from '../background/icons.service';
 import { I18n, TPipe } from '../i18n/i18n';
 import { skullsOf } from '../map-check/map-info.service';
+import { WaystonePrice, formatPrice, waystoneRarity } from '../map-check/waystone-price';
+import { WaystonePriceService } from '../map-check/waystone-price.service';
 import { IconComponent } from '../ui/icon.component';
 import { ItemInfoState } from './item-info.state';
 import { ItemMapModsComponent } from './item-map-mods.component';
@@ -40,14 +42,46 @@ export class ItemVerdictComponent {
   private cfg = inject(ConfigService);
   private icons = inject(IconsService);
   private i18n = inject(I18n);
+  private prices = inject(WaystonePriceService);
   protected readonly state = inject(ItemInfoState);
   @Input({ required: true }) mp!: MapInfo;
 
   protected readonly skullSlots = SKULL_SLOTS;
 
+  // null = not asked (no tier or price check off).
+  protected readonly price = signal<WaystonePrice | null | 'loading' | 'none' | { error: string }>(null);
+  private asked = 0;
+
   constructor() {
     void this.icons.load();
+    effect(() => {
+      const mp = this.state.mapInfo();
+      const rarity = waystoneRarity(this.state.item()?.rarity);
+      const my = ++this.asked;
+      if (!mp?.tier || !this.prices.enabled()) {
+        this.price.set(null);
+        return;
+      }
+      this.price.set('loading');
+      void this.prices.get({ tier: mp.tier, rarity, corrupted: mp.corrupted }).then((r) => {
+        if (my !== this.asked) return;
+        this.price.set(r.ok ? (r.price ?? 'none') : { error: r.error });
+      });
+    });
   }
+
+  protected readonly priceView = computed(() => {
+    const p = this.price();
+    if (p === null) return { kind: 'off' as const };
+    if (p === 'loading' || p === 'none') return { kind: p };
+    if ('error' in p) return { kind: 'error' as const, error: p.error };
+    return {
+      kind: 'ok' as const,
+      median: formatPrice(p.median, p.currency),
+      low: formatPrice(p.low, p.currency),
+      total: p.total.toLocaleString(this.i18n.locale()),
+    };
+  });
 
   protected wayName(): string {
     return this.data.gameName('Waystone', 'items');
