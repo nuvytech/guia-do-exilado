@@ -95,7 +95,7 @@
     @let pr = priceView();
     @if (pr.kind !== 'off') {
       <section class="vprice" [class]="'pr-' + pr.kind">
-        <span class="kicker">{{ 'map.v.price' | t: { tier: mp.tier ?? '' } }}</span>
+        <span class="kicker">{{ (pr.kind === 'ok' && pr.similar ? 'map.v.priceSimilar' : 'map.v.price') | t: { tier: mp.tier ?? '' } }}</span>
         @switch (pr.kind) {
           @case ('loading') {
             <span class="pr-msg">{{ 'map.v.priceLoading' | t }}</span>
@@ -108,6 +108,11 @@
           }
           @case ('ok') {
             <span class="pr-val"><b>~{{ pr.median }}</b> · {{ 'map.v.priceFrom' | t: { low: pr.low } }} · {{ 'map.v.priceTotal' | t: { n: pr.total } }}</span>
+            @if (pr.similar) {
+              <span class="pr-msg">{{ 'map.v.priceBy' | t: { props: pr.similar } }}</span>
+            } @else if (pr.tierOnly) {
+              <span class="pr-msg">{{ 'map.v.priceTierOnly' | t }}</span>
+            }
           }
         }
       </section>

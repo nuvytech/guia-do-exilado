@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { bridge } from '../background/bridge';
 import { ConfigService } from '../background/config.service';
-import { PRICE_SAMPLE, WaystonePrice, WaystonePriceKey, summarizePrices, waystonePriceKey, waystonePriceQuery } from './waystone-price';
+import { MIN_SIMILAR, PRICE_SAMPLE, SimilarProp, WaystonePrice, WaystonePriceKey, propList, summarizePrices, waystonePriceKey, waystonePriceQuery } from './waystone-price';
 import { WaystoneTradeService } from './waystone-trade.service';
 
 export type WaystonePriceReply = { ok: true; price: WaystonePrice | null } | { ok: false; error: string };
@@ -38,14 +38,26 @@ export class WaystonePriceService {
     return reply;
   }
 
+  // Waystones about as good as this one first; too few of them and the price is the tier's.
   private async ask(league: string, k: WaystonePriceKey, status: string): Promise<WaystonePriceReply> {
-    const s = await bridge.price.search(league, waystonePriceQuery(k, status as Parameters<typeof waystonePriceQuery>[1]));
+    const listing = status as Parameters<typeof waystonePriceQuery>[1];
+    const similar = propList(k.props);
+    if (similar.length) {
+      const s = await bridge.price.search(league, waystonePriceQuery(k, listing));
+      if (!s.ok) return { ok: false, error: s.error };
+      if (s.data.result.length >= MIN_SIMILAR) return this.prices(s.data, similar);
+    }
+    const s = await bridge.price.search(league, waystonePriceQuery({ ...k, props: undefined }, listing));
     if (!s.ok) return { ok: false, error: s.error };
-    const ids = s.data.result.slice(0, PRICE_SAMPLE);
+    return this.prices(s.data, []);
+  }
+
+  private async prices(s: { id: string; result: string[]; total: number }, similar: SimilarProp[]): Promise<WaystonePriceReply> {
+    const ids = s.result.slice(0, PRICE_SAMPLE);
     if (!ids.length) return { ok: true, price: null };
-    const f = await bridge.price.fetch(ids, s.data.id);
+    const f = await bridge.price.fetch(ids, s.id);
     if (!f.ok) return { ok: false, error: f.error };
     const prices = (f.data as ({ listing?: { price?: { amount: number; currency: string } } } | null)[]).map((r) => r?.listing?.price);
-    return { ok: true, price: summarizePrices(prices, s.data.total) };
+    return { ok: true, price: summarizePrices(prices, s.total, similar) };
   }
 }

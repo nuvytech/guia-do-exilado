@@ -7,7 +7,7 @@ import { registerHooks } from 'node:module';
 registerHooks({
   resolve: (spec, ctx, next) => (/^\.\.?\//.test(spec) && !path.extname(spec) && ctx.parentURL?.endsWith('.ts') ? next(spec + '.ts', ctx) : next(spec, ctx)),
 });
-const { formatPrice, summarizePrices, waystonePriceKey, waystonePriceQuery, waystoneRarity } = await import('../renderer/src/web/map-check/waystone-price.ts');
+const { formatPrice, propList, similarProps, summarizePrices, waystonePriceKey, waystonePriceQuery, waystoneRarity } = await import('../renderer/src/web/map-check/waystone-price.ts');
 
 let errors = 0;
 let checked = 0;
@@ -56,7 +56,7 @@ test('chave do cache separa liga, tier, raridade, corrupção e status', () => {
 
 test('resumo: menor e mediana na moeda mais usada', () => {
   const r = summarizePrices([ex(1), ex(1), ex(2), ex(2), ex(2), { amount: 1, currency: 'chaos' }], 3096);
-  assert.deepEqual(r, { currency: 'exalted', low: 1, median: 2, count: 5, total: 3096 });
+  assert.deepEqual(r, { currency: 'exalted', low: 1, median: 2, count: 5, total: 3096, similar: [] });
 });
 
 test('resumo: mediana de quantidade par é a média dos dois do meio', () => {
@@ -72,6 +72,39 @@ test('resumo: sem preço válido = null; total nunca menor que o que veio', () =
   assert.equal(summarizePrices([null, undefined, { amount: 0, currency: 'exalted' }], 10), null);
   assert.equal(summarizePrices([], 0), null);
   assert.equal(summarizePrices([ex(1), ex(1)], 0).total, 2);
+});
+
+test('parecidas: 80% de cada propriedade, arredondado para baixo', () => {
+  const p = similarProps([
+    { prop: 'Item Rarity', value: '+12%' },
+    { prop: 'Monster Effectiveness', value: '+13%' },
+    { prop: 'Waystone Drop Chance', value: '+25%' },
+    { prop: 'Revives Available', value: '4' },
+    { prop: 'Item Quantity', value: '+30%' },
+  ]);
+  assert.deepEqual(p, { itemRarity: 9, effectiveness: 10, dropChance: 20 });
+  assert.deepEqual(propList(p), ['dropChance', 'itemRarity', 'effectiveness']);
+});
+
+test('parecidas: valor pequeno que vira 0 fica de fora; pack size com os dois nomes', () => {
+  assert.deepEqual(similarProps([{ prop: 'Pack Size', value: '+1%' }]), {});
+  assert.deepEqual(similarProps([{ prop: 'Monster Pack Size', value: '+18%' }]), { packSize: 14 });
+  assert.deepEqual(similarProps([{ prop: 'Item Rarity', value: '' }]), {});
+});
+
+test('busca de parecidas leva os mínimos ao site', () => {
+  const q = waystonePriceQuery({ tier: 1, rarity: 'rare', corrupted: false, props: { itemRarity: 9, dropChance: 20, effectiveness: 10 } });
+  const mf = q.query.filters.map_filters.filters;
+  assert.deepEqual(mf.map_iir, { min: 9 });
+  assert.deepEqual(mf.map_bonus, { min: 20 });
+  assert.deepEqual(mf.map_magic_monsters, { min: 10 });
+  assert.deepEqual(mf.map_tier, { max: 1 });
+});
+
+test('chave do cache muda com os mínimos', () => {
+  const k = { tier: 1, rarity: 'rare', corrupted: false };
+  assert.notEqual(waystonePriceKey('L', k, 's'), waystonePriceKey('L', { ...k, props: { dropChance: 20 } }, 's'));
+  assert.equal(waystonePriceKey('L', k, 's'), waystonePriceKey('L', { ...k, props: {} }, 's'));
 });
 
 test('formato curto da moeda', () => {

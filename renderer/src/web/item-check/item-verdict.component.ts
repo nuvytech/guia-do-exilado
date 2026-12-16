@@ -5,7 +5,7 @@ import { DataService } from '../background/data.service';
 import { IconsService } from '../background/icons.service';
 import { I18n, TPipe } from '../i18n/i18n';
 import { skullsOf } from '../map-check/map-info.service';
-import { WaystonePrice, formatPrice, waystoneRarity } from '../map-check/waystone-price';
+import { SimilarProp, WaystonePrice, formatPrice, propList, similarProps, waystoneRarity } from '../map-check/waystone-price';
 import { WaystonePriceService } from '../map-check/waystone-price.service';
 import { IconComponent } from '../ui/icon.component';
 import { ItemInfoState } from './item-info.state';
@@ -22,6 +22,13 @@ const STAT_TILES: [prop: string, term: string][] = [
   ['Pack Size', 'stat.pack'],
 ];
 const MAX_TILES = 4;
+const SIMILAR_TERM: Record<SimilarProp, string> = {
+  itemRarity: 'stat.rarity',
+  packSize: 'stat.pack',
+  dropChance: 'stat.waystones',
+  monsterRarity: 'stat.rares',
+  effectiveness: 'stat.effect',
+};
 const SKULL_SLOTS = [1, 2, 3];
 
 const STATE_CHIPS: { key: 'corrupted' | 'sanctified'; icon: string }[] = [
@@ -63,7 +70,7 @@ export class ItemVerdictComponent {
         return;
       }
       this.price.set('loading');
-      void this.prices.get({ tier: mp.tier, rarity, corrupted: mp.corrupted }).then((r) => {
+      void this.prices.get({ tier: mp.tier, rarity, corrupted: mp.corrupted, props: similarProps(mp.summary) }).then((r) => {
         if (my !== this.asked) return;
         this.price.set(r.ok ? (r.price ?? 'none') : { error: r.error });
       });
@@ -80,6 +87,10 @@ export class ItemVerdictComponent {
       median: formatPrice(p.median, p.currency),
       low: formatPrice(p.low, p.currency),
       total: p.total.toLocaleString(this.i18n.locale()),
+      // What the similar ones had to have, in the same words as the tiles above.
+      similar: p.similar.map((k) => this.data.term(SIMILAR_TERM[k])).join(' · '),
+      // It had properties to compare but too few similar ones were for sale.
+      tierOnly: !p.similar.length && propList(similarProps(this.state.mapInfo()?.summary ?? [])).length > 0,
     };
   });
 
