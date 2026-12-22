@@ -187,6 +187,8 @@
   },
   "overrides": {
     "cross-spawn": "^7.1.1",
-    "tar": "^8.0.2"
+    "tar": "^8.0.2",
+    "minimatch@10.2.6": "^11.0.8",
+    "@electron/universal": "^3.0.6"
   }
 }
