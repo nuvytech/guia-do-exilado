@@ -25,10 +25,11 @@ os usuários baixam o `.exe` das Releases. Este arquivo diz onde o produto está
 - Até este PR **a main não tinha CI nenhum**: o fork nunca trouxe o `ci.yml` do original. Só o `release-nuvy.yml` roda `check:i18n` e
   `test:updater` antes de gerar a Release. O `ci.yml` novo roda em todo push e PR (Windows): `check:ipc`, `check:i18n`, `build` e `npm test`.
 - O `npm test` roda todos os `test:*` do `package.json`; testes que precisam de dados locais do autor se pulam sozinhos.
-- Na primeira execução (PR #4, Windows, 29/12) quatro scripts do `npm test` falharam, todos por causa do teste, não do app, e foram corrigidos
+- Na primeira execução (PR #4, Windows, 29/12) sete scripts do `npm test` falharam, todos por causa do teste, não do app, e foram corrigidos
   como no original v0.14: `test:follow` e `test:lootfilter` liam os fixtures com CRLF (o Git do Windows converte; agora o `.gitattributes`
-  força LF), `test:travel` montava um cliente falso sem o `spentTokens`, e `test:lang` precisa das listas do trade salvas pelo app (no CI
-  se pula, com o código 77; no PC do autor continua falhando sem elas). Resultados: https://github.com/nuvytech/guia-do-exilado/actions
+  força LF); `test:travel` montava um cliente falso sem o `spentTokens`; `test:item-parser`, `test:price-filters` e `test:trade-query` leem o
+  `docs/EXEMPLOS_ITENS.md`, que não vai para o Git (sem ele, só os casos que o usam se pulam); e `test:lang` precisa das listas do trade
+  salvas pelo app (no CI se pula inteiro, com o código 77). Resultados: https://github.com/nuvytech/guia-do-exilado/actions
 - Nenhum teste cobre as telas por dentro do app: isso é à mão.
 
 ## Funcionalidades e flags

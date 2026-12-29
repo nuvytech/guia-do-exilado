@@ -25,8 +25,19 @@ export function loadFixtures() {
   for (const file of fs.readdirSync(path.join(root, 'scripts', 'fixtures', 'items'))) add('items/' + file, read('scripts', 'fixtures', 'items', file).trim());
   blocks(read('scripts', 'fixtures', 'itens-gemas-emocoes-reliquias.txt')).forEach((t, i) => add(`gemas-emocoes-reliquias#${i + 1}`, t));
   blocks(read('scripts', 'fixtures', 'itens-pt.txt')).forEach((t, i) => add(`itens-pt#${i + 1}`, t));
-  [...read('docs', 'EXEMPLOS_ITENS.md').matchAll(/```\n([\s\S]*?)```/g)].forEach((m, i) => add(`EXEMPLOS_ITENS#${i + 1}`, m[1].trim()));
+  if (hasLocalExamples) [...read('docs', 'EXEMPLOS_ITENS.md').matchAll(/```\n([\s\S]*?)```/g)].forEach((m, i) => add(`EXEMPLOS_ITENS#${i + 1}`, m[1].trim()));
   return out;
+}
+
+// docs/EXEMPLOS_ITENS.md is not in git: on a clean machine (CI) the tests that use it are skipped, not failed.
+export const hasLocalExamples = fs.existsSync(path.join(root, 'docs', 'EXEMPLOS_ITENS.md'));
+class SkipLocal extends Error {}
+
+export function fixtureText(fixtures, name) {
+  const hit = fixtures.find((f) => f.name === name);
+  if (hit) return hit.text;
+  if (!hasLocalExamples && name.startsWith('EXEMPLOS_ITENS#')) throw new SkipLocal(name);
+  throw new Error(`fixture not found: ${name}`);
 }
 
 // Trade lists saved by the app (open one price check before running); null when missing.
@@ -65,6 +76,11 @@ export function runner(title) {
       try {
         fn();
       } catch (err) {
+        if (err instanceof SkipLocal) {
+          checked--;
+          console.log(`pulado (sem docs/EXEMPLOS_ITENS.md): ${name}`);
+          return;
+        }
         errors++;
         console.log(`ERRO: ${name}\n  ${String(err?.message ?? err).split('\n').slice(0, 12).join('\n  ')}`);
       }
