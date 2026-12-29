@@ -25,8 +25,12 @@ os usuários baixam o `.exe` das Releases. Este arquivo diz onde o produto está
 - Até este PR **a main não tinha CI nenhum**: o fork nunca trouxe o `ci.yml` do original. Só o `release-nuvy.yml` roda `check:i18n` e
   `test:updater` antes de gerar a Release. O `ci.yml` novo roda em todo push e PR (Windows): `check:ipc`, `check:i18n`, `build` e `npm test`.
 - O `npm test` roda todos os `test:*` do `package.json`; testes que precisam de dados locais do autor se pulam sozinhos.
-- Resultado: https://github.com/nuvytech/guia-do-exilado/actions (nada conferido antes deste PR). Nenhum teste cobre as telas por dentro do app:
-  isso é à mão.
+- Primeira execução na main de hoje (PR #4, Windows, 29/12): `npm ci`, `check:ipc`, `check:i18n` e `build` **passam**; `npm test` tem
+  **4 scripts vermelhos**: `test:lang` (precisa das listas do trade salvas pelo app: no original ele se pula sozinho, aqui falha),
+  `test:travel` (`TypeError ... reading 'size'` em `main/src/trade/trade.cjs:388`, `spentTokens` indefinido), `test:lootfilter` ("replaying on
+  a newer version lists what no longer fits": 0 !== 1) e `test:follow`. Não foi investigado se são bugs da edição ou do teste (a mesma
+  suíte do original, v0.14, tem versões novas desses scripts). Resultados: https://github.com/nuvytech/guia-do-exilado/actions
+- Nenhum teste cobre as telas por dentro do app: isso é à mão.
 
 ## Funcionalidades e flags
 
