@@ -2,6 +2,7 @@
   "name": "guia-do-exilado",
   "version": "0.8.6-nuvy.14",
   "scripts": {
+    "test": "node scripts/run-tests.mjs",
     "ng": "ng",
     "content": "node dataParser/build-content.mjs",
     "build": "npm run content && ng build",
