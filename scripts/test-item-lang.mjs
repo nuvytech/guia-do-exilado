@@ -20,7 +20,8 @@ try {
   pt = read('trade-data-pt.json');
 } catch {
   console.log('Sem as listas do trade salvas pelo app (price-data). Abra uma checagem de preço em português no app e rode de novo.');
-  process.exit(1);
+  // GitHub CI has no app data: skipped there (77), a failure on the maintainer's PC.
+  process.exit(process.env.CI ? 77 : 1);
 }
 const names = JSON.parse(fs.readFileSync(path.join(root, 'renderer', 'public', 'data', 'names-pt.json'), 'utf8'));
 const dicts = {
