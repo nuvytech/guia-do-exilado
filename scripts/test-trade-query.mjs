@@ -2,7 +2,7 @@
 // Queries from the real items need the trade lists the app saved (open one price check before running); without them that part is skipped.
 // Usage: node --no-warnings scripts/test-trade-query.mjs
 import assert from 'node:assert/strict';
-import { EMPTY_DATA, loadFixtures, loadTradeData, makePriceData, ptTranslator, runner } from './item-fixtures.mjs';
+import { EMPTY_DATA, fixtureText, loadFixtures, loadTradeData, makePriceData, ptTranslator, runner } from './item-fixtures.mjs';
 
 const { parseItem } = await import('../renderer/src/parser/item-parser.ts');
 const { buildPlan } = await import('../renderer/src/web/price-check/filters/create-plan.ts');
@@ -13,7 +13,7 @@ const { cleanMarkup, toTip } = await import('../renderer/src/web/price-check/tra
 
 const { test, note, done } = runner('busca no trade');
 const fixtures = loadFixtures();
-const byName = (n) => fixtures.find((f) => f.name === n).text;
+const byName = (n) => fixtureText(fixtures, n);
 const LISTINGS = ['securable', 'available', 'online', 'any'];
 const GROUPS = new Set(['type_filters', 'equipment_filters', 'req_filters', 'misc_filters', 'map_filters', 'trade_filters']);
 const clone = (o) => JSON.parse(JSON.stringify(o));

@@ -2,7 +2,7 @@
 // The part that matches mods needs the trade lists the app saved (open one price check before running); without them it is skipped.
 // Usage: node --no-warnings scripts/test-price-filters.mjs
 import assert from 'node:assert/strict';
-import { EMPTY_DATA, loadFixtures, loadTradeData, makePriceData, ptTranslator, runner } from './item-fixtures.mjs';
+import { EMPTY_DATA, fixtureText, loadFixtures, loadTradeData, makePriceData, ptTranslator, runner } from './item-fixtures.mjs';
 
 const { parseItem } = await import('../renderer/src/parser/item-parser.ts');
 const { buildPlan } = await import('../renderer/src/web/price-check/filters/create-plan.ts');
@@ -17,7 +17,7 @@ const { canonicalClass } = await import('../renderer/src/web/price-check/filters
 
 const { test, note, done } = runner('filtros do price check');
 const fixtures = loadFixtures();
-const byName = (n) => fixtures.find((f) => f.name === n).text;
+const byName = (n) => fixtureText(fixtures, n);
 const EXACT = 0;
 const BROAD = 10;
 

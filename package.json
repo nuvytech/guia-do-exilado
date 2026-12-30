@@ -2,6 +2,7 @@
   "name": "guia-do-exilado",
   "version": "0.8.6-nuvy.14",
   "scripts": {
+    "test": "node scripts/run-tests.mjs",
     "ng": "ng",
     "content": "node dataParser/build-content.mjs",
     "build": "npm run content && ng build",
@@ -58,6 +59,7 @@
     "test:regex-library": "node --no-warnings scripts/test-regex-library.mjs",
     "test:hotkeys-config": "node --no-warnings scripts/test-hotkeys-config.mjs",
     "test:updater": "node --no-warnings scripts/test-updater.mjs",
+    "test:sync-upstream": "node --no-warnings scripts/test-sync-upstream.mjs",
     "test:item-parser": "node --no-warnings scripts/test-item-parser.mjs",
     "test:price-filters": "node --no-warnings scripts/test-price-filters.mjs",
     "test:trade-query": "node --no-warnings scripts/test-trade-query.mjs",
