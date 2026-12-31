@@ -15,7 +15,9 @@ os usuários baixam o `.exe` das Releases. Este arquivo diz onde o produto está
 ## Implantado
 
 - Não há "deploy": a versão no ar é a da última Release marcada como "Latest" (https://github.com/nuvytech/guia-do-exilado/releases/latest,
-  hoje `v0.8.6-nuvy.14`). O `.exe` é gerado por `release-nuvy.yml` ao enviar a tag `v*`, que confere que a tag é igual à versão do `package.json`.
+  hoje `v0.8.6-nuvy.14`). O `.exe` é gerado por `release-nuvy.yml` ao enviar a tag `v*`, que confere que a tag é igual à versão do `package.json`
+  e, antes de tudo, que o commit da tag está na `main` com a CI (`ci.yml`) de push verde no mesmo SHA (job `conferir`). Tag em commit sem CI
+  verde não publica: criar a tag só depois da CI da `main` passar.
 - O app instalado mostra a própria versão em Configurações > Versão. O atualizador confere o SHA-256 que o GitHub calcula para cada arquivo
   (`updater.cjs`).
 - O app não é assinado (o Windows avisa "aplicativo não reconhecido").

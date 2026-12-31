@@ -1,6 +1,12 @@
 # Edição NuvyTech: gera os EXEs a partir do código público e publica a Release.
 # Dispara ao enviar uma tag v* (ex.: v0.8.6-nuvy.1). O atualizador do app lê a Release "latest"
 # deste repositório e confere o SHA-256 que o GitHub calcula para cada arquivo.
+#
+# Só publica o commit que está na main e cuja CI (ci.yml: check:ipc, check:i18n, build e npm test) de
+# push na main terminou verde, no MESMO SHA (job `conferir`, só leitura da API, antes de qualquer npm ci).
+# A v0.8.6-nuvy.14 (2857c524) saiu sem nenhuma CI. Ordem certa: merge na main, esperar a CI verde e
+# só então criar a tag naquele commit. Rollback: marcar a Release anterior como latest
+# (gh release edit <tag> --latest).
 
 name: Release NuvyTech
 
@@ -9,18 +15,62 @@ on:
     tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  release:
-    runs-on: windows-latest
+  conferir:
+    name: Conferir a CI do commit da tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Tag na main e com a CI de push verde
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::SHA inválido: $SHA"; exit 1; }
+          # 1. O commit da tag precisa estar na main (igual à ponta ou atrás dela).
+          estado=$(gh api "repos/$REPO/compare/main...$SHA" --jq .status)
+          case "$estado" in
+            identical | behind) ;;
+            *) echo "::error::A tag $TAG aponta para $SHA, que não está na main (compare: $estado). Nada é publicado."; exit 1 ;;
+          esac
+          # 2. A CI (ci.yml) de push na main desse commit, na última tentativa, verde e com todos os jobs em success.
+          run=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$SHA&event=push&per_page=20" \
+            --jq '[.workflow_runs[] | select(.head_branch == "main")] | sort_by(.created_at) | last // empty')
+          [ -n "$run" ] || { echo "::error::Nenhuma CI de push na main para $SHA: a tag $TAG não publica sem a CI do mesmo commit."; exit 1; }
+          id=$(jq -r .id <<< "$run")
+          st=$(jq -r .status <<< "$run")
+          co=$(jq -r '.conclusion // ""' <<< "$run")
+          echo "CI de $SHA: run $id, tentativa $(jq -r .run_attempt <<< "$run"), $st/$co."
+          [ "$st" = completed ] && [ "$co" = success ] || { echo "::error::A CI de $SHA (run $id) está $st/$co: espere ficar verde e envie a tag de novo."; exit 1; }
+          ruins=$(gh api "repos/$REPO/actions/runs/$id/jobs?filter=latest&per_page=100" \
+            --jq '[.jobs[] | select(.conclusion != "success") | "\(.name)=\(.conclusion // .status)"] | join(", ")')
+          n=$(gh api "repos/$REPO/actions/runs/$id/jobs?filter=latest&per_page=100" --jq '[.jobs[] | select(.name == "checks" and .conclusion == "success")] | length')
+          [ -z "$ruins" ] && [ "$n" -ge 1 ] || { echo "::error::Jobs da CI $id fora de success (${ruins:-checks ausente}): nada é publicado."; exit 1; }
+          echo "A tag $TAG ($SHA) está na main e tem a CI $id verde: segue para o build."
+
+  release:
+    needs: conferir
+    runs-on: windows-latest
+    # Só este job escreve (cria a Release).
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: npm

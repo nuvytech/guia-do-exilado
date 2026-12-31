@@ -26,7 +26,7 @@ trechos** (conferido em 29/12 sobre a main `0f4a4c9`, sem commitar o merge):
 2. Resolver a configuração (`ipc/*`, `config.service`) primeiro: o resto depende dela. Depois "Minha build", árvore, mapa e lucro.
 3. Regenerar `package-lock.json` (`npm install`), rodar `npm run check:ipc`, `npm run check:i18n`, `npm run test:security`, `npm run build` e `npm test`.
 4. Abrir o PR, **abrir o app** e conferir à mão as telas da edição (Lucro, Minha build, Árvore, avaliação de mapa), que nenhum teste automático cobre.
-5. Publicar `v0.14.0-nuvy.1` (a tag dispara o `release-nuvy.yml`).
+5. Depois do merge, com a CI da `main` verde nesse commit, publicar `v0.14.0-nuvy.1` (a tag dispara o `release-nuvy.yml`, que recusa commit fora da `main` ou sem CI verde).
 
 Para os conflitos não voltarem: manter o código da edição em arquivos e componentes próprios (a calculadora de lucro já é, em `tools/profit*`), editar
 o mínimo possível nos arquivos do original, ou propor ao autor a calculadora de lucro e voltar a distribuir só o original.
